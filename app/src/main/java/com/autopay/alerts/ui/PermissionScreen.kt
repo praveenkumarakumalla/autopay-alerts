@@ -56,7 +56,22 @@ fun PermissionScreen(onContinue: () -> Unit) {
     val battery = remember(tick) { Perms.batteryOk(ctx) }
     val exact = remember(tick) { ReminderScheduler.canExact(ctx) }
 
-    val smsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { tick++ }
+    var smsBlocked by remember { mutableStateOf(false) }
+    val smsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
+        tick++
+        // No dialog shown / denied → Android "restricted settings" or permanently denied
+        if (res.values.any { !it }) smsBlocked = true
+    }
+    val openAppSettings = {
+        try {
+            ctx.startActivity(
+                android.content.Intent(
+                    android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.parse("package:" + ctx.packageName),
+                ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        } catch (_: Exception) {}
+    }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
 
     Column(
@@ -80,7 +95,39 @@ fun PermissionScreen(onContinue: () -> Unit) {
         }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             PermRow(Icons.Filled.Sms, "Read bank SMS", "Required. Scans bank messages on your phone to find transactions & auto-debits.", sms) {
-                smsLauncher.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS))
+                if (smsBlocked) openAppSettings()
+                else smsLauncher.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS))
+            }
+            if (!sms && smsBlocked) {
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = AppColors.WarnBg),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Info, null, tint = Color(0xFFB45309))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Android blocked SMS access", fontWeight = FontWeight.Bold, color = Color(0xFF92400E))
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Apps installed from outside Play Store need one extra step:\n\n" +
+                                "1. Tap \"Open App Settings\" below\n" +
+                                "2. Tap ⋮ (top-right) → \"Allow restricted settings\"\n" +
+                                "3. Permissions → SMS → Allow\n" +
+                                "4. Come back here\n\n" +
+                                "తెలుగు: App Settings → ⋮ → \"Allow restricted settings\" → Permissions → SMS → Allow",
+                            fontSize = 13.sp, color = Color(0xFF78350F),
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Button(onClick = { openAppSettings() }, modifier = Modifier.fillMaxWidth()) {
+                            Icon(Icons.Filled.Settings, null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Open App Settings")
+                        }
+                    }
+                }
             }
             if (Build.VERSION.SDK_INT >= 33) {
                 PermRow(Icons.Filled.Notifications, "Notifications", "Shows reminders and fraud warnings.", notif) {
