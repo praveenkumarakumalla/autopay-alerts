@@ -14,6 +14,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,6 +57,7 @@ fun SettingsScreen(vm: MainViewModel) {
                 Icon(Icons.Filled.VolumeUp, null); Spacer(Modifier.width(8.dp)); Text("Test voice")
             }
         }
+        VoiceEngineCard(vm, lang)
         SectionCard("Voice language") {
             listOf("en" to "English", "te" to "తెలుగు (Telugu)", "hi" to "हिन्दी (Hindi)").forEach { (code, label) ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -94,7 +97,8 @@ fun SettingsScreen(vm: MainViewModel) {
         SectionCard("About") {
             Text("AutoPay Alerts " + BuildConfigInfo.versionName(ctx), fontWeight = FontWeight.Bold)
             Text(
-                "Everything is processed on your phone. No SMS or bank data ever leaves your device — the app has no internet permission.",
+                "SMS are read and analysed only on your phone; no SMS or bank data is uploaded. " +
+                    "If you turn on Gemini AI voice, only the short spoken sentence (e.g. \"Netflix, 499 rupees tomorrow\") is sent to Google to create the audio.",
                 fontSize = 12.sp, color = AppColors.TextSub,
             )
         }
@@ -127,5 +131,123 @@ fun openExactAlarm(ctx: android.content.Context) {
                 Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         } catch (_: Exception) {}
+    }
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun VoiceEngineCard(vm: MainViewModel, lang: String) {
+    val ctx = LocalContext.current
+    val p = remember { Prefs(ctx) }
+    val scope = rememberCoroutineScope()
+    var engine by remember { mutableStateOf(p.voiceEngine) }
+    var key by remember { mutableStateOf(p.geminiKey) }
+    var gVoice by remember { mutableStateOf(p.geminiVoice) }
+    var gModel by remember { mutableStateOf(p.geminiModel) }
+    var voiceMenu by remember { mutableStateOf(false) }
+    var modelMenu by remember { mutableStateOf(false) }
+    var showPhoneVoices by remember { mutableStateOf(false) }
+
+    SectionCard("Voice type") {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            RadioButton(selected = engine == "phone", onClick = { engine = "phone"; p.voiceEngine = "phone" })
+            Column(Modifier.weight(1f)) {
+                Text("Phone voice (offline, free)", fontWeight = FontWeight.Bold)
+                Text("Best male voice installed on your phone is picked automatically.", fontSize = 12.sp, color = AppColors.TextSub)
+            }
+        }
+        OutlinedButton(onClick = { showPhoneVoices = true }, modifier = Modifier.fillMaxWidth().padding(start = 40.dp)) {
+            Icon(Icons.Filled.RecordVoiceOver, null); Spacer(Modifier.width(8.dp)); Text("Choose phone voice")
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            RadioButton(selected = engine == "gemini", onClick = { engine = "gemini"; p.voiceEngine = "gemini" })
+            Column(Modifier.weight(1f)) {
+                Text("Gemini AI voice (natural human male)", fontWeight = FontWeight.Bold)
+                Text("Real human-like voice in English & Telugu. Needs internet + a free Gemini API key. Falls back to phone voice when offline.", fontSize = 12.sp, color = AppColors.TextSub)
+            }
+        }
+        if (engine == "gemini") {
+            Column(Modifier.padding(start = 12.dp, top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = key,
+                    onValueChange = { key = it; p.geminiKey = it },
+                    label = { Text("Gemini API key") },
+                    singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                TextButton(onClick = {
+                    try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                }) { Text("Get a free key at aistudio.google.com/apikey") }
+                ExposedDropdownMenuBox(expanded = voiceMenu, onExpandedChange = { voiceMenu = it }) {
+                    OutlinedTextField(
+                        value = gVoice, onValueChange = {}, readOnly = true, label = { Text("Male voice") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = voiceMenu) },
+                        modifier = Modifier.menuAnchor().fillMaxWidth(),
+                    )
+                    ExposedDropdownMenu(expanded = voiceMenu, onDismissRequest = { voiceMenu = false }) {
+                        com.autopay.alerts.voice.GeminiTts.maleVoices.forEach { v ->
+                            DropdownMenuItem(text = { Text(v) }, onClick = { gVoice = v; p.geminiVoice = v; voiceMenu = false })
+                        }
+                    }
+                }
+                ExposedDropdownMenuBox(expanded = modelMenu, onExpandedChange = { modelMenu = it }) {
+                    OutlinedTextField(
+                        value = gModel, onValueChange = {}, readOnly = true, label = { Text("Model") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = modelMenu) },
+                        modifier = Modifier.menuAnchor().fillMaxWidth(),
+                    )
+                    ExposedDropdownMenu(expanded = modelMenu, onDismissRequest = { modelMenu = false }) {
+                        com.autopay.alerts.voice.GeminiTts.models.forEach { m ->
+                            DropdownMenuItem(text = { Text(m, fontSize = 13.sp) }, onClick = { gModel = m; p.geminiModel = m; modelMenu = false })
+                        }
+                    }
+                }
+                Button(onClick = { vm.testVoice() }, enabled = key.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.VolumeUp, null); Spacer(Modifier.width(8.dp)); Text("Test Gemini voice")
+                }
+            }
+        }
+    }
+
+    if (showPhoneVoices) {
+        var voices by remember { mutableStateOf<List<android.speech.tts.Voice>?>(null) }
+        var selected by remember { mutableStateOf(p.phoneVoice(lang)) }
+        LaunchedEffect(lang) { voices = com.autopay.alerts.voice.VoiceAnnouncer.listPhoneVoices(ctx, lang) }
+        AlertDialog(
+            onDismissRequest = { showPhoneVoices = false },
+            confirmButton = { TextButton(onClick = { showPhoneVoices = false }) { Text("Done") } },
+            dismissButton = { TextButton(onClick = { p.setPhoneVoice(lang, null); selected = null }) { Text("Auto (best male)") } },
+            title = { Text("Phone voices", fontWeight = FontWeight.ExtraBold) },
+            text = {
+                val list = voices
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    when {
+                        list == null -> CircularProgressIndicator()
+                        list.isEmpty() -> Text("No voices installed for this language. Install \"Speech Services by Google\" and download the voice data in Text-to-speech settings.", fontSize = 13.sp)
+                        else -> list.forEach { v ->
+                            val male = com.autopay.alerts.voice.VoiceAnnouncer.isLikelyMale(v)
+                            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected = selected == v.name, onClick = { selected = v.name; p.setPhoneVoice(lang, v.name) })
+                                Column(Modifier.weight(1f)) {
+                                    Text(v.name, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Text(
+                                        (if (male) "Male · " else "") + (if (v.quality >= 400) "High quality" else "Normal") +
+                                            (if (v.isNetworkConnectionRequired) " · online" else " · offline"),
+                                        fontSize = 11.sp, color = if (male) AppColors.Brand else AppColors.TextSub,
+                                    )
+                                }
+                                IconButton(onClick = { scope.launch { com.autopay.alerts.voice.VoiceAnnouncer.previewPhoneVoice(ctx, v.name, lang) } }) {
+                                    Icon(Icons.Filled.PlayCircle, "Preview", tint = AppColors.Brand)
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            containerColor = Color.White,
+        )
     }
 }

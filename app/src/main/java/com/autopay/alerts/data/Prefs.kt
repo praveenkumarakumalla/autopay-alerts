@@ -54,6 +54,26 @@ class Prefs(context: Context) {
         get() = sp.getFloat("speech_rate", 0.95f)
         set(v) = sp.edit().putFloat("speech_rate", v).apply()
 
+    /** "phone" (offline Android voice) or "gemini" (natural AI voice, needs key + internet) */
+    var voiceEngine: String
+        get() = sp.getString("voice_engine", "phone") ?: "phone"
+        set(v) = sp.edit().putString("voice_engine", v).apply()
+
+    var geminiKey: String
+        get() = sp.getString("gemini_key", "") ?: ""
+        set(v) = sp.edit().putString("gemini_key", v.trim()).apply()
+
+    var geminiVoice: String
+        get() = sp.getString("gemini_voice", "Charon") ?: "Charon"
+        set(v) = sp.edit().putString("gemini_voice", v).apply()
+
+    var geminiModel: String
+        get() = sp.getString("gemini_model", "gemini-2.5-flash-preview-tts") ?: "gemini-2.5-flash-preview-tts"
+        set(v) = sp.edit().putString("gemini_model", v).apply()
+
+    fun phoneVoice(lang: String): String? = sp.getString("phone_voice_$lang", null)
+    fun setPhoneVoice(lang: String, name: String?) = sp.edit().putString("phone_voice_$lang", name).apply()
+
     fun dismissedFraud(): Set<Long> =
         (sp.getStringSet("dismissed_fraud", emptySet()) ?: emptySet()).mapNotNull { it.toLongOrNull() }.toSet()
 

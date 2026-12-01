@@ -6,8 +6,14 @@ import java.util.Locale
 
 object Phrases {
 
+    /** Plain number for notifications. */
     fun amount(v: Double): String =
         if (v % 1.0 == 0.0) v.toLong().toString() else String.format(Locale.US, "%.2f", v)
+
+    private fun a(lang: String, v: Double) = Pron.amount(lang, v)
+    private fun n(lang: String, s: String) = Pron.name(lang, s)
+
+    private val teMonths = arrayOf("జనవరి", "ఫిబ్రవరి", "మార్చి", "ఏప్రిల్", "మే", "జూన్", "జూలై", "ఆగస్టు", "సెప్టెంబర్", "అక్టోబర్", "నవంబర్", "డిసెంబర్")
 
     private fun whenText(lang: String, dueMs: Long): String {
         val days = DateParser.daysBetween(System.currentTimeMillis(), dueMs)
@@ -17,7 +23,7 @@ object Phrases {
                 days <= 0L -> "ఈరోజు"
                 days == 1L -> "రేపు"
                 days < 7L -> "$days రోజుల్లో"
-                else -> date.format(DateTimeFormatter.ofPattern("MMMM d", Locale("te", "IN"))) + " న"
+                else -> "${teMonths[date.monthValue - 1]} ${date.dayOfMonth} న"
             }
             "hi" -> when {
                 days <= 0L -> "आज"
@@ -35,66 +41,66 @@ object Phrases {
     }
 
     fun credit(lang: String, amt: Double, who: String?, bank: String, via: String?): String {
-        val a = amount(amt)
+        val b = n(lang, bank); val w = who?.let { n(lang, it) }; val v = via?.let { n(lang, it) }; val am = a(lang, amt)
         return when (lang) {
-            "te" -> if (who != null) "మీ $bank ఖాతాలో $who నుండి $a రూపాయలు జమ అయ్యాయి." + (via?.let { " $it ద్వారా." } ?: "")
-            else "మీ $bank ఖాతాలో $a రూపాయలు జమ అయ్యాయి."
-            "hi" -> if (who != null) "आपके $bank खाते में $who से $a रुपये जमा हुए हैं।" + (via?.let { " $it के ज़रिए।" } ?: "")
-            else "आपके $bank खाते में $a रुपये जमा हुए हैं।"
-            else -> if (who != null) "You have received $a rupees from $who in your $bank account" + (via?.let { ", via $it." } ?: ".")
-            else "$a rupees credited to your $bank account."
+            "te" -> if (w != null) "మీ $b ఖాతాలో, $w నుండి, $am జమ అయ్యాయి." + (v?.let { " $it ద్వారా." } ?: "")
+            else "మీ $b ఖాతాలో $am జమ అయ్యాయి."
+            "hi" -> if (w != null) "आपके $b खाते में, $w से, $am जमा हुए हैं।" + (v?.let { " $it के ज़रिए।" } ?: "")
+            else "आपके $b खाते में $am जमा हुए हैं।"
+            else -> if (w != null) "You have received $am from $w, in your $b account" + (v?.let { ", via $it." } ?: ".")
+            else "$am credited to your $b account."
         }
     }
 
     fun debit(lang: String, amt: Double, merchant: String, bank: String): String {
-        val a = amount(amt)
+        val b = n(lang, bank); val m = n(lang, merchant); val am = a(lang, amt)
         return when (lang) {
-            "te" -> "మీ $bank ఖాతా నుండి $merchant కోసం $a రూపాయలు డెబిట్ అయ్యాయి."
-            "hi" -> "आपके $bank खाते से $merchant के लिए $a रुपये डेबिट हुए हैं।"
-            else -> "$a rupees debited from your $bank account for $merchant."
+            "te" -> "మీ $b ఖాతా నుండి, $m కోసం, $am డెబిట్ అయ్యాయి."
+            "hi" -> "आपके $b खाते से, $m के लिए, $am डेबिट हुए हैं।"
+            else -> "$am debited from your $b account, for $m."
         }
     }
 
     fun upcoming(lang: String, merchant: String, amt: Double, dueMs: Long): String {
-        val a = amount(amt)
-        val w = whenText(lang, dueMs)
+        val m = n(lang, merchant); val am = a(lang, amt); val w = whenText(lang, dueMs)
         return when (lang) {
-            "te" -> "రిమైండర్. $merchant, $a రూపాయలు $w ఆటో డెబిట్ అవుతాయి."
-            "hi" -> "रिमाइंडर। $merchant, $a रुपये $w ऑटो डेबिट होंगे।"
-            else -> "Reminder. $merchant, $a rupees will be debited $w."
+            "te" -> "రిమైండర్. $m, $am, $w ఆటో డెబిట్ అవుతాయి."
+            "hi" -> "रिमाइंडर। $m, $am, $w ऑटो डेबिट होंगे।"
+            else -> "Reminder. $m, $am will be debited $w."
         }
     }
 
     fun newMandate(lang: String, merchant: String, amt: Double, dueMs: Long): String {
-        val a = amount(amt)
-        val w = whenText(lang, dueMs)
+        val m = n(lang, merchant); val am = a(lang, amt); val w = whenText(lang, dueMs)
         return when (lang) {
-            "te" -> "కొత్త ఆటో డెబిట్ నమోదైంది. $merchant, $a రూపాయలు, $w డెబిట్ అవుతాయి."
-            "hi" -> "नया ऑटो डेबिट दर्ज हुआ है। $merchant, $a रुपये, $w डेबिट होंगे।"
-            else -> "New auto debit noted. $merchant, $a rupees will be debited $w."
+            "te" -> "కొత్త ఆటో డెబిట్ నమోదైంది. $m, $am, $w డెబిట్ అవుతాయి."
+            "hi" -> "नया ऑटो डेबिट दर्ज हुआ है। $m, $am, $w डेबिट होंगे।"
+            else -> "New auto debit noted. $m, $am will be debited $w."
         }
     }
 
     fun fraud(lang: String, sender: String): String {
-        val s = speakableSender(sender)
+        val s = speakableSender(lang, sender)
         return when (lang) {
-            "te" -> "హెచ్చరిక! $s నుండి అనుమానాస్పద మెసేజ్ వచ్చింది. ఎలాంటి లింక్ క్లిక్ చేయకండి, OTP ఎవరికీ చెప్పకండి."
-            "hi" -> "सावधान! $s से एक संदिग्ध मैसेज आया है। किसी लिंक पर क्लिक न करें और OTP किसी को न बताएं।"
-            else -> "Warning! A suspicious message was received from $s. Do not click any links or share your OTP."
+            "te" -> "హెచ్చరిక! $s నుండి అనుమానాస్పద మెసేజ్ వచ్చింది. ఎలాంటి లింక్ క్లిక్ చేయకండి. ఓ టి పి ఎవరికీ చెప్పకండి."
+            "hi" -> "सावधान! $s से एक संदिग्ध मैसेज आया है। किसी लिंक पर क्लिक न करें, और ओ टी पी किसी को न बताएं।"
+            else -> "Warning! A suspicious message was received from $s. Do not click any links, or share your O T P."
         }
     }
 
     fun test(lang: String): String = when (lang) {
-        "te" -> "ఆటో పే అలర్ట్స్ వాయిస్ పని చేస్తోంది. Netflix, 499 రూపాయలు రేపు ఆటో డెబిట్ అవుతాయి."
-        "hi" -> "ऑटो पे अलर्ट्स की आवाज़ काम कर रही है। Netflix, 499 रुपये कल ऑटो डेबिट होंगे।"
-        else -> "AutoPay Alerts voice is working. Netflix, 499 rupees will be debited tomorrow."
+        "te" -> "నమస్కారం. ఆటో పే అలర్ట్స్ వాయిస్ పని చేస్తోంది. నెట్‌ఫ్లిక్స్, 499 రూపాయలు, రేపు ఆటో డెబిట్ అవుతాయి."
+        "hi" -> "नमस्ते। ऑटो पे अलर्ट्स की आवाज़ काम कर रही है। नेटफ्लिक्स, 499 रुपये, कल ऑटो डेबिट होंगे।"
+        else -> "Hello. AutoPay Alerts voice is working. Netflix, four hundred ninety nine rupees will be debited tomorrow."
     }
 
-    private fun speakableSender(sender: String): String {
+    private fun speakableSender(lang: String, sender: String): String {
         val digits = sender.filter { it.isDigit() }
         if (digits.length >= 7 && digits.length == sender.count { it.isLetterOrDigit() }) {
-            return "number ending " + digits.takeLast(4).toCharArray().joinToString(" ")
+            val last = digits.takeLast(4).toCharArray().joinToString(" ")
+            return when (lang) { "te" -> "$last తో ముగిసే నంబర్"; "hi" -> "$last पर ख़त्म होने वाले नंबर"; else -> "a number ending $last" }
         }
-        return sender.split('-').filter { it.isNotBlank() }.maxByOrNull { it.length } ?: sender
+        val token = sender.split('-').filter { it.isNotBlank() }.maxByOrNull { it.length } ?: sender
+        return token.toCharArray().joinToString(" ")
     }
 }

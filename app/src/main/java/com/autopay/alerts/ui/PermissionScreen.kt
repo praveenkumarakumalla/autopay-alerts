@@ -148,7 +148,7 @@ fun PermissionScreen(onContinue: () -> Unit) {
             ) {
                 Icon(Icons.Filled.Lock, null, tint = AppColors.Credit)
                 Spacer(Modifier.width(10.dp))
-                Text("100% offline & private. Your SMS never leave this phone.", fontSize = 13.sp, color = Color(0xFF166534))
+                Text("Private: your SMS are read only on this phone and never uploaded.", fontSize = 13.sp, color = Color(0xFF166534))
             }
             Spacer(Modifier.height(4.dp))
             Button(

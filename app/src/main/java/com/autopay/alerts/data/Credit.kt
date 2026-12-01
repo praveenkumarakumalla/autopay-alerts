@@ -46,7 +46,7 @@ data class CreditHealth(
 object CreditSignals {
     private val lateFee = Regex("""(?i)(late (payment )?fee|late charge|penal (interest|charge)|delayed payment charge)""")
     private val bounce = Regex("""(?i)(bounce|bounced|dishonou?r|returned unpaid|nach.{0,30}(return|fail|reject)|ecs.{0,30}(return|fail)|insufficient (funds|balance))""")
-    private val overdue = Regex("""(?i)(overdue|past due|is due since|remains unpaid|payment pending since|dpd)""")
+    private val overdueRx = Regex("""(?i)(overdue|past due|is due since|remains unpaid|payment pending since|dpd)""")
     private val enquiry = Regex("""(?i)(loan application|credit card application|application (no|number|id)).{0,60}(received|submitted|under process|approved|sanctioned)""")
     private val emi = Regex("""(?i)\bemi\b""")
     private val cardDue = Regex("""(?i)(total (amount )?due|min(imum)? (amount )?due).{0,80}(due (date|on|by))""")
@@ -61,7 +61,7 @@ object CreditSignals {
             if (txn != null && txn.mode == "Credit Card") cards += txn.bank.short + " " + (txn.account ?: "card")
             if (lateFee.containsMatchIn(body)) { late++; if (flags.size < 8) flags += date to "Late fee charged" }
             if (bounce.containsMatchIn(body)) { bounces++; if (flags.size < 8) flags += date to "Payment bounced / NACH returned" }
-            if (overdue.containsMatchIn(body) && !n.contains("avoid")) { overdue++; if (flags.size < 8) flags += date to "Overdue reminder" }
+            if (overdueRx.containsMatchIn(body) && !n.contains("avoid")) { overdue++; if (flags.size < 8) flags += date to "Overdue reminder" }
             if (enquiry.containsMatchIn(body)) enq++
             if (txn != null && txn.type == TxnType.DEBIT && emi.containsMatchIn(n) && now - date < 90L * 86_400_000L) { emiN++; emiAmt += txn.amount }
             if (cardDue.containsMatchIn(body) && now - date < 35L * 86_400_000L) due++
