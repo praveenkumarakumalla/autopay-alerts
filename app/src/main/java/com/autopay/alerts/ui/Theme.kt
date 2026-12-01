@@ -1,6 +1,9 @@
 package com.autopay.alerts.ui
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Brush
@@ -46,7 +49,20 @@ private val scheme = lightColorScheme(
     error = AppColors.Debit,
 )
 
+private fun Typography.bolder(): Typography {
+    fun TextStyle.b(w: FontWeight) = copy(fontWeight = w)
+    return copy(
+        displayLarge = displayLarge.b(FontWeight.Bold), displayMedium = displayMedium.b(FontWeight.Bold), displaySmall = displaySmall.b(FontWeight.Bold),
+        headlineLarge = headlineLarge.b(FontWeight.Bold), headlineMedium = headlineMedium.b(FontWeight.Bold), headlineSmall = headlineSmall.b(FontWeight.Bold),
+        titleLarge = titleLarge.b(FontWeight.Bold), titleMedium = titleMedium.b(FontWeight.Bold), titleSmall = titleSmall.b(FontWeight.Bold),
+        bodyLarge = bodyLarge.b(FontWeight.Medium), bodyMedium = bodyMedium.b(FontWeight.Medium), bodySmall = bodySmall.b(FontWeight.Medium),
+        labelLarge = labelLarge.b(FontWeight.SemiBold), labelMedium = labelMedium.b(FontWeight.SemiBold), labelSmall = labelSmall.b(FontWeight.SemiBold),
+    )
+}
+
+private val appTypography = Typography().bolder()
+
 @Composable
 fun AutoPayTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = scheme, content = content)
+    MaterialTheme(colorScheme = scheme, typography = appTypography, content = content)
 }

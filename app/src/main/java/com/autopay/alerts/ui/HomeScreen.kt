@@ -39,6 +39,7 @@ fun HomeScreen(
     onSeeUpcoming: () -> Unit,
     onSeeSafety: () -> Unit,
     onSeeInsights: () -> Unit,
+    onSeeCredit: () -> Unit,
 ) {
     val thisMonth = remember(r) { YearMonth.now() }
     val monthTx = remember(r) { r.txns.filter { monthOf(it.date) == thisMonth } }
@@ -81,6 +82,24 @@ fun HomeScreen(
                 StatTile("Received", Fmt.moneyShort(credit), AppColors.creditBrush, Icons.Filled.CallReceived, Modifier.weight(1f))
                 StatTile("Spent", Fmt.moneyShort(debit), AppColors.debitBrush, Icons.Filled.CallMade, Modifier.weight(1f))
                 StatTile("AutoPay", Fmt.moneyShort(autoDebit), AppColors.upcomingBrush, Icons.Filled.EventRepeat, Modifier.weight(1f))
+            }
+        }
+        item {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF0EA5E9), Color(0xFF6366F1))))
+                    .clickable { onSeeCredit() }.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.Speed, null, tint = Color.White)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Check credit score FREE", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                    Text("CIBIL · Experian · Equifax · CRIF + credit health", color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+                Icon(Icons.Filled.ChevronRight, null, tint = Color.White)
             }
         }
         if (highFraud > 0) item {

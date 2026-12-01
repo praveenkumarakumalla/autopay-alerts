@@ -33,6 +33,7 @@ object SmsRepository {
         val fraud = ArrayList<FraudAlert>()
         var total = 0
         var bankCount = 0
+        val creditAcc = CreditSignals.Acc()
 
         try {
             ctx.contentResolver.query(
@@ -57,7 +58,11 @@ object SmsRepository {
                     val date = c.getLong(iDate)
                     try {
                         val parsed = SmsParser.parse(id, sender, body, date)
-                        if (parsed.isNotEmpty() || SmsParser.isBankMessage(sender, body)) bankCount++
+                        val isBank = parsed.isNotEmpty() || SmsParser.isBankMessage(sender, body)
+                        if (isBank) {
+                            bankCount++
+                            creditAcc.add(sender, body, date, now, (parsed.firstOrNull { it is Parsed.Transaction } as? Parsed.Transaction)?.txn)
+                        }
                         for (p in parsed) when (p) {
                             is Parsed.Transaction -> { txns += p.txn; bankSet += p.txn.bank.short }
                             is Parsed.Upcoming -> explicit += p.item
@@ -87,7 +92,7 @@ object SmsRepository {
 
         val deduped = dedupe(txns)
         val upcoming = UpcomingBuilder.build(deduped, explicit, now)
-        return ScanResult(total, bankCount, deduped, upcoming, fraud, now)
+        return ScanResult(total, bankCount, deduped, upcoming, fraud, now, creditAcc.build())
     }
 
     /** Banks often send the same alert twice (e.g. UPI + account alert). */

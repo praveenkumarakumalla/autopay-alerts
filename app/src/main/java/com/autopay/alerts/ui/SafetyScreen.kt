@@ -116,7 +116,7 @@ private fun FraudCard(f: FraudAlert, onDismiss: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Text(f.reasons.joinToString("  •  "), fontSize = 12.sp, color = fg, fontWeight = FontWeight.Medium)
+            Text(f.reasons.joinToString("  •  "), fontSize = 12.sp, color = fg, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Row {
                 Text("Don't click links in this message.", fontSize = 11.sp, color = AppColors.TextSub, modifier = Modifier.weight(1f).align(Alignment.CenterVertically))

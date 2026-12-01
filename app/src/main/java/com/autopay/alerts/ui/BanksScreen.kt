@@ -45,7 +45,7 @@ fun BanksScreen(r: ScanResult, selected: String?, onSelect: (String?) -> Unit, o
             containerColor = Color.White,
             contentColor = accent,
         ) {
-            Tab(selected = selIndex == 0, onClick = { onSelect(null) }, text = { Text("All (${r.txns.size})", fontWeight = FontWeight.SemiBold) })
+            Tab(selected = selIndex == 0, onClick = { onSelect(null) }, text = { Text("All (${r.txns.size})", fontWeight = FontWeight.Bold) })
             banks.forEachIndexed { i, b ->
                 val count = r.txns.count { it.bank.code == b.code }
                 Tab(
@@ -53,7 +53,7 @@ fun BanksScreen(r: ScanResult, selected: String?, onSelect: (String?) -> Unit, o
                     onClick = { onSelect(b.code) },
                     selectedContentColor = Color(b.color),
                     unselectedContentColor = AppColors.TextSub,
-                    text = { Text("${b.short} ($count)", fontWeight = FontWeight.SemiBold) },
+                    text = { Text("${b.short} ($count)", fontWeight = FontWeight.Bold) },
                 )
             }
         }
@@ -96,7 +96,7 @@ fun BanksScreen(r: ScanResult, selected: String?, onSelect: (String?) -> Unit, o
                 SectionCard("Accounts & cards") {
                     accounts.forEach { (acc, n) ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(acc, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                            Text(acc, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                             Pill("$n txns", accent, accent.copy(alpha = 0.12f))
                         }
                     }

@@ -107,7 +107,7 @@ fun InsightsScreen(r: ScanResult, onTxn: (Txn) -> Unit) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Legend(categoryColors[cat] ?: Color.Gray, cat)
                                     Spacer(Modifier.weight(1f))
-                                    Text(Fmt.moneyShort(v), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(Fmt.moneyShort(v), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -153,7 +153,7 @@ fun InsightsScreen(r: ScanResult, onTxn: (Txn) -> Unit) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             BankBadge(b.short, b.color)
                             Spacer(Modifier.width(8.dp))
-                            Text(b.name, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(b.name, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text("${l.size} txns", fontSize = 12.sp, color = AppColors.TextSub)
                         }
                         Spacer(Modifier.height(6.dp))
@@ -218,7 +218,7 @@ private fun BarLine(name: String, color: Long, category: String, sub: String, su
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(name, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(name, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(Fmt.money(sum), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = barColor)
             }
             Spacer(Modifier.height(4.dp))

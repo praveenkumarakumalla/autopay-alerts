@@ -64,6 +64,7 @@ data class ScanResult(
     val upcoming: List<UpcomingDebit>,
     val fraud: List<FraudAlert>,
     val scannedAt: Long,
+    val credit: CreditHealth = CreditHealth(),
 ) {
     val banks: List<Bank> by lazy {
         txns.groupBy { it.bank.code }

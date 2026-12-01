@@ -74,14 +74,14 @@ private fun MainScaffold(vm: MainViewModel) {
     var selectedBank by rememberSaveable { mutableStateOf<String?>(null) }
     var detail by remember { mutableStateOf<Txn?>(null) }
     val st = vm.state
-    val titles = listOf("AutoPay Alerts", "Banks & Wallets", "Insights", "Auto-debits", "Fraud Shield", "Settings")
+    val titles = listOf("AutoPay Alerts", "Banks & Wallets", "Insights", "Auto-debits", "Fraud Shield", "Settings", "Credit Score")
 
     Scaffold(
         containerColor = AppColors.Bg,
         topBar = {
             Box(Modifier.fillMaxWidth().background(AppColors.headerBrush).statusBarsPadding()) {
                 Row(Modifier.fillMaxWidth().height(60.dp).padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (tab == 5) {
+                    if (tab >= 5) {
                         IconButton(onClick = { tab = 0 }) { Icon(Icons.Filled.ArrowBack, "Back", tint = Color.White) }
                     }
                     Column(Modifier.weight(1f)) {
@@ -93,6 +93,7 @@ private fun MainScaffold(vm: MainViewModel) {
                             )
                         }
                     }
+                    IconButton(onClick = { tab = 6 }) { Icon(Icons.Filled.Speed, "Credit score", tint = Color.White) }
                     IconButton(onClick = { vm.refresh() }, enabled = !st.loading) { Icon(Icons.Filled.Refresh, "Rescan", tint = Color.White) }
                     IconButton(onClick = { tab = 5 }) { Icon(Icons.Filled.Settings, "Settings", tint = Color.White) }
                 }
@@ -137,11 +138,13 @@ private fun MainScaffold(vm: MainViewModel) {
                     onSeeUpcoming = { tab = 3 },
                     onSeeSafety = { tab = 4 },
                     onSeeInsights = { tab = 2 },
+                    onSeeCredit = { tab = 6 },
                 )
                 1 -> BanksScreen(r, selectedBank, onSelect = { selectedBank = it }, onTxn = { detail = it })
                 2 -> InsightsScreen(r, onTxn = { detail = it })
                 3 -> AutoPayScreen(r, vm, onTxn = { detail = it })
                 4 -> SafetyScreen(r, vm)
+                6 -> CreditScreen(r)
                 else -> SettingsScreen(vm)
             }
             if (st.loading && r != null) {
@@ -199,6 +202,6 @@ private fun TxnDialog(t: Txn, onSpeak: () -> Unit, onClose: () -> Unit) {
 private fun DetailLine(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
         Text(label, color = AppColors.TextSub, fontSize = 13.sp, modifier = Modifier.width(110.dp))
-        Text(value, fontWeight = FontWeight.Medium, fontSize = 13.sp)
+        Text(value, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
     }
 }

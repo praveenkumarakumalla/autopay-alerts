@@ -103,7 +103,7 @@ fun Pill(text: String, fg: Color, bg: Color, modifier: Modifier = Modifier) {
         text,
         color = fg,
         fontSize = 11.sp,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Bold,
         modifier = modifier
             .clip(RoundedCornerShape(50))
             .background(bg)
@@ -132,7 +132,7 @@ fun SectionCard(
                     Text(
                         action,
                         color = AppColors.Brand,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onAction() }.padding(6.dp),
                     )
@@ -160,7 +160,7 @@ fun TxnRow(t: Txn, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(
                 if (isCredit) (t.counterparty ?: t.merchant.name) else t.merchant.name,
-                fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = AppColors.TextMain,
+                fontWeight = FontWeight.Bold, fontSize = 15.sp, color = AppColors.TextMain,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(3.dp))
@@ -209,7 +209,7 @@ fun UpcomingRow(u: UpcomingDebit, onSpeak: () -> Unit) {
         BrandAvatar(u.merchant.name, u.merchant.color, u.merchant.category)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(u.merchant.name, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(u.merchant.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(3.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BankBadge(u.bankShort, u.bankColor)
@@ -244,7 +244,7 @@ fun StatTile(label: String, value: String, brush: Brush, icon: ImageVector, modi
                     contentAlignment = Alignment.Center,
                 ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(16.dp)) }
                 Spacer(Modifier.width(8.dp))
-                Text(label, color = Color.White.copy(alpha = 0.92f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Text(label, color = Color.White.copy(alpha = 0.92f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(8.dp))
             Text(value, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, maxLines = 1)
