@@ -2,6 +2,9 @@ package com.autopay.alerts.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -35,14 +38,14 @@ fun InsightsScreen(r: ScanResult, onTxn: (Txn) -> Unit) {
     var month by remember { mutableStateOf(YearMonth.now()) }
     val oldest = remember(r) { r.txns.minOfOrNull { it.date }?.let { monthOf(it) } ?: YearMonth.now() }
     val mTx = remember(r, month) { r.txns.filter { monthOf(it.date) == month } }
-    val credits = mTx.filter { it.type == TxnType.CREDIT }
-    val debits = mTx.filter { it.type == TxnType.DEBIT }
-    val inSum = credits.sumOf { it.amount }
-    val outSum = debits.sumOf { it.amount }
+    val credits = remember(mTx) { mTx.filter { it.type == TxnType.CREDIT } }
+    val debits = remember(mTx) { mTx.filter { it.type == TxnType.DEBIT } }
+    val inSum = remember(mTx) { credits.sumOf { it.amount } }
+    val outSum = remember(mTx) { debits.sumOf { it.amount } }
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
@@ -81,7 +84,7 @@ fun InsightsScreen(r: ScanResult, onTxn: (Txn) -> Unit) {
                     Legend(AppColors.Credit, "Credit")
                     Legend(AppColors.Debit, "Debit")
                 }
-                val busiest = mTx.groupBy { Fmt.dayShort(it.date) }.maxByOrNull { e -> e.value.sumOf { it.amount } }
+                val busiest = remember(mTx) { mTx.groupBy { Fmt.dayShort(it.date) }.maxByOrNull { e -> e.value.sumOf { it.amount } } }
                 busiest?.let {
                     Spacer(Modifier.height(8.dp))
                     Text("Busiest day: ${it.key} · ${it.value.size} txns · ${Fmt.money(it.value.sumOf { t -> t.amount })}", fontSize = 12.sp, color = AppColors.TextSub)
@@ -90,8 +93,8 @@ fun InsightsScreen(r: ScanResult, onTxn: (Txn) -> Unit) {
         }
         item {
             SectionCard("Spending by category") {
-                val cats = debits.groupBy { it.merchant.category }.mapValues { e -> e.value.sumOf { it.amount } }
-                    .entries.sortedByDescending { it.value }
+                val cats = remember(mTx) { debits.groupBy { it.merchant.category }.mapValues { e -> e.value.sumOf { it.amount } }
+                    .entries.sortedByDescending { it.value } }
                 if (cats.isEmpty()) EmptyNote("No spends this month.") else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(130.dp), contentAlignment = Alignment.Center) {
@@ -117,8 +120,8 @@ fun InsightsScreen(r: ScanResult, onTxn: (Txn) -> Unit) {
         }
         item {
             SectionCard("Where your money went (apps & merchants)") {
-                val top = debits.groupBy { it.merchant.key }.values.map { l -> l.first() to l.sumOf { it.amount } to l.size }
-                    .sortedByDescending { it.first.second }.take(10)
+                val top = remember(mTx) { debits.groupBy { it.merchant.key }.values.map { l -> l.first() to l.sumOf { it.amount } to l.size }
+                    .sortedByDescending { it.first.second }.take(10) }
                 val max = top.maxOfOrNull { it.first.second } ?: 1.0
                 if (top.isEmpty()) EmptyNote("No spends this month.")
                 top.forEach { (pair, n) ->
@@ -129,8 +132,8 @@ fun InsightsScreen(r: ScanResult, onTxn: (Txn) -> Unit) {
         }
         item {
             SectionCard("Who sent you money") {
-                val top = credits.groupBy { it.counterparty ?: it.merchant.name }.entries
-                    .map { e -> e.key to e.value }.sortedByDescending { p -> p.second.sumOf { it.amount } }.take(8)
+                val top = remember(mTx) { credits.groupBy { it.counterparty ?: it.merchant.name }.entries
+                    .map { e -> e.key to e.value }.sortedByDescending { p -> p.second.sumOf { it.amount } }.take(8) }
                 val max = top.maxOfOrNull { p -> p.second.sumOf { it.amount } } ?: 1.0
                 if (top.isEmpty()) EmptyNote("No credits this month.")
                 top.forEach { (name, l) ->
@@ -142,7 +145,7 @@ fun InsightsScreen(r: ScanResult, onTxn: (Txn) -> Unit) {
         }
         item {
             SectionCard("By bank") {
-                val byBank = mTx.groupBy { it.bank.code }.values.sortedByDescending { l -> l.sumOf { it.amount } }
+                val byBank = remember(mTx) { mTx.groupBy { it.bank.code }.values.sortedByDescending { l -> l.sumOf { it.amount } } }
                 if (byBank.isEmpty()) EmptyNote("No transactions this month.")
                 val max = byBank.maxOfOrNull { l -> maxOf(l.filter { it.type == TxnType.CREDIT }.sumOf { it.amount }, l.filter { it.type == TxnType.DEBIT }.sumOf { it.amount }) } ?: 1.0
                 byBank.forEach { l ->
@@ -172,7 +175,7 @@ fun InsightsScreen(r: ScanResult, onTxn: (Txn) -> Unit) {
         }
         item {
             SectionCard("By account / card") {
-                val byAcc = mTx.filter { it.account != null }.groupBy { it.bank.short + " · " + it.account }.entries.sortedByDescending { it.value.size }
+                val byAcc = remember(mTx) { mTx.filter { it.account != null }.groupBy { it.bank.short + " · " + it.account }.entries.sortedByDescending { it.value.size } }
                 if (byAcc.isEmpty()) EmptyNote("No account numbers found in this month's SMS.")
                 byAcc.take(10).forEach { (acc, l) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -189,8 +192,8 @@ fun InsightsScreen(r: ScanResult, onTxn: (Txn) -> Unit) {
         item {
             SectionCard("Last 6 months") {
                 val months = (5 downTo 0).map { YearMonth.now().minusMonths(it.toLong()) }
-                val c = months.map { m -> r.txns.filter { it.type == TxnType.CREDIT && monthOf(it.date) == m }.sumOf { it.amount }.toFloat() }
-                val d = months.map { m -> r.txns.filter { it.type == TxnType.DEBIT && monthOf(it.date) == m }.sumOf { it.amount }.toFloat() }
+                val c = remember(r) { months.map { m -> r.txns.filter { it.type == TxnType.CREDIT && monthOf(it.date) == m }.sumOf { it.amount }.toFloat() } }
+                val d = remember(r) { months.map { m -> r.txns.filter { it.type == TxnType.DEBIT && monthOf(it.date) == m }.sumOf { it.amount }.toFloat() } }
                 PairBars(c, d, months.map { it.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH) })
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -200,13 +203,17 @@ fun InsightsScreen(r: ScanResult, onTxn: (Txn) -> Unit) {
             }
         }
         item {
-            SectionCard("All transactions in ${month.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)}") {
-                if (mTx.isEmpty()) EmptyNote("Nothing here.")
-                mTx.take(150).forEachIndexed { i, t ->
-                    if (i > 0) HorizontalDivider(color = AppColors.Line)
-                    TxnRow(t) { onTxn(t) }
-                }
-            }
+            Text(
+                "All transactions in ${month.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)}",
+                fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, modifier = Modifier.padding(start = 6.dp, top = 4.dp),
+            )
+            if (mTx.isEmpty()) EmptyNote("Nothing here.")
+        }
+        items(mTx.take(300), key = { it.id }) { t ->
+            Box(
+                Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                    .background(Color.White).padding(horizontal = 8.dp),
+            ) { TxnRow(t) { onTxn(t) } }
         }
     }
 }

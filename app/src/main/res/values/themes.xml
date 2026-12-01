@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.AutoPay" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">@color/brand_dark</item>
-        <item name="android:navigationBarColor">#FFFFFFFF</item>
+        <item name="android:statusBarColor">#FF3B1FD1</item>
+        <item name="android:navigationBarColor">#FFFFF0F7</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:colorAccent">@color/brand</item>
     </style>

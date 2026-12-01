@@ -59,7 +59,7 @@ fun BanksScreen(r: ScanResult, selected: String?, onSelect: (String?) -> Unit, o
         }
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 112.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
@@ -96,7 +96,7 @@ fun BanksScreen(r: ScanResult, selected: String?, onSelect: (String?) -> Unit, o
                 SectionCard("Accounts & cards") {
                     accounts.forEach { (acc, n) ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(acc, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            Text(acc, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                             Pill("$n txns", accent, accent.copy(alpha = 0.12f))
                         }
                     }

@@ -76,7 +76,7 @@ fun CreditScreen(r: ScanResult) {
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         // Gauge hero
@@ -131,7 +131,7 @@ fun CreditScreen(r: ScanResult) {
                 }
                 if (CreditProviders.api == null) {
                     Spacer(Modifier.height(6.dp))
-                    Text("One-tap in-app fetch: coming soon", fontSize = 12.sp, color = AppColors.TextSub, fontWeight = FontWeight.SemiBold)
+                    Text("One-tap in-app fetch: coming soon", fontSize = 12.sp, color = AppColors.TextSub, fontWeight = FontWeight.Bold)
                 }
             }
         }

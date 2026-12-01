@@ -102,7 +102,7 @@ fun SettingsScreen(vm: MainViewModel) {
                 fontSize = 12.sp, color = AppColors.TextSub,
             )
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(100.dp))
     }
 }
 

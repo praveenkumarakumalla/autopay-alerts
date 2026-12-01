@@ -19,13 +19,16 @@ object AppColors {
     val DebitBg = Color(0xFFFDE8EE)
     val Warn = Color(0xFFF59E0B)
     val WarnBg = Color(0xFFFFF4DB)
-    val Bg = Color(0xFFF4F5FA)
+    val Bg = Color(0xFFF3F0FF)
     val Card = Color.White
     val TextMain = Color(0xFF1A1B2E)
-    val TextSub = Color(0xFF6B6F86)
+    val TextSub = Color(0xFF555A75)
     val Line = Color(0xFFE9EAF2)
 
-    val headerBrush = Brush.linearGradient(listOf(Color(0xFF4527D9), Color(0xFF7B3DF5), Color(0xFFE8458B)))
+    val headerBrush = Brush.linearGradient(listOf(Color(0xFF3B1FD1), Color(0xFF7B3DF5), Color(0xFFD946EF), Color(0xFFF43F8E)))
+    val bgBrush = Brush.verticalGradient(listOf(Color(0xFFEDE7FF), Color(0xFFF2F0FF), Color(0xFFEAF4FF), Color(0xFFFFF0F7)))
+    val navBrush = Brush.linearGradient(listOf(Color(0xFF5B3DF5), Color(0xFFD946EF)))
+    val Glow = Color(0xFF7B3DF5)
     val creditBrush = Brush.linearGradient(listOf(Color(0xFF0EA372), Color(0xFF34D399)))
     val debitBrush = Brush.linearGradient(listOf(Color(0xFFE11D48), Color(0xFFFB7185)))
     val upcomingBrush = Brush.linearGradient(listOf(Color(0xFFFF8A00), Color(0xFFFFC531)))
@@ -55,8 +58,8 @@ private fun Typography.bolder(): Typography {
         displayLarge = displayLarge.b(FontWeight.Bold), displayMedium = displayMedium.b(FontWeight.Bold), displaySmall = displaySmall.b(FontWeight.Bold),
         headlineLarge = headlineLarge.b(FontWeight.Bold), headlineMedium = headlineMedium.b(FontWeight.Bold), headlineSmall = headlineSmall.b(FontWeight.Bold),
         titleLarge = titleLarge.b(FontWeight.Bold), titleMedium = titleMedium.b(FontWeight.Bold), titleSmall = titleSmall.b(FontWeight.Bold),
-        bodyLarge = bodyLarge.b(FontWeight.Medium), bodyMedium = bodyMedium.b(FontWeight.Medium), bodySmall = bodySmall.b(FontWeight.Medium),
-        labelLarge = labelLarge.b(FontWeight.SemiBold), labelMedium = labelMedium.b(FontWeight.SemiBold), labelSmall = labelSmall.b(FontWeight.SemiBold),
+        bodyLarge = bodyLarge.b(FontWeight.SemiBold), bodyMedium = bodyMedium.b(FontWeight.SemiBold), bodySmall = bodySmall.b(FontWeight.SemiBold),
+        labelLarge = labelLarge.b(FontWeight.Bold), labelMedium = labelMedium.b(FontWeight.Bold), labelSmall = labelSmall.b(FontWeight.Bold),
     )
 }
 

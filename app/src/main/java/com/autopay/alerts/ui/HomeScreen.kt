@@ -2,6 +2,7 @@ package com.autopay.alerts.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -55,7 +56,7 @@ fun HomeScreen(
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
@@ -136,12 +137,11 @@ fun HomeScreen(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(r.banks) { b ->
                         Column(
-                            Modifier.width(110.dp).clip(RoundedCornerShape(18.dp)).background(Color.White).clickable { onOpenBank(b.code) }.padding(12.dp),
+                            Modifier.padding(vertical = 8.dp).width(112.dp)
+                                .shadow(8.dp, RoundedCornerShape(22.dp), ambientColor = Color(b.color).copy(alpha = 0.4f), spotColor = Color(b.color).copy(alpha = 0.5f))
+                                .clip(RoundedCornerShape(22.dp)).background(Color.White).clickable { onOpenBank(b.code) }.padding(12.dp),
                         ) {
-                            Box(
-                                Modifier.size(38.dp).clip(CircleShape).background(Color(b.color)),
-                                contentAlignment = Alignment.Center,
-                            ) { Icon(Icons.Filled.AccountBalance, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
+                            BubbleIcon(Icons.Filled.AccountBalance, Color(b.color), 42.dp)
                             Spacer(Modifier.height(8.dp))
                             Text(b.short, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
                             Text("${bankCounts[b.code] ?: 0} txns", fontSize = 12.sp, color = AppColors.TextSub)

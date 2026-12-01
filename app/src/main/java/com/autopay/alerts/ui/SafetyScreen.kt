@@ -29,7 +29,7 @@ fun SafetyScreen(r: ScanResult, vm: MainViewModel) {
     val med = r.fraud.count { it.level == "MEDIUM" }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -116,7 +116,7 @@ private fun FraudCard(f: FraudAlert, onDismiss: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Text(f.reasons.joinToString("  •  "), fontSize = 12.sp, color = fg, fontWeight = FontWeight.SemiBold)
+            Text(f.reasons.joinToString("  •  "), fontSize = 12.sp, color = fg, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
             Row {
                 Text("Don't click links in this message.", fontSize = 11.sp, color = AppColors.TextSub, modifier = Modifier.weight(1f).align(Alignment.CenterVertically))

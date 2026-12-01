@@ -3,6 +3,9 @@ package com.autopay.alerts.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,39 +51,88 @@ fun categoryIcon(category: String): ImageVector = when (category) {
     else -> Icons.Filled.Payments
 }
 
-/** Colourful brand badge: brand colour circle with initials + category mini-icon. */
+/** Glossy 3D bubble logo: brand-colour sphere, specular highlight, soft coloured glow + category bubble. */
 @Composable
 fun BrandAvatar(name: String, color: Long, category: String, size: Dp = 44.dp) {
     val c = Color(color)
-    Box(Modifier.size(size)) {
+    val light = androidx.compose.ui.graphics.lerp(c, Color.White, 0.45f)
+    val dark = androidx.compose.ui.graphics.lerp(c, Color.Black, 0.28f)
+    Box(Modifier.size(size + 2.dp)) {
         Box(
             Modifier
                 .size(size)
+                .shadow(elevation = size * 0.16f, shape = CircleShape, ambientColor = c, spotColor = c)
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(c, c.copy(alpha = 0.72f)))),
+                .drawBehind {
+                    val r = this.size.minDimension / 2f
+                    drawCircle(
+                        Brush.radialGradient(
+                            listOf(light, c, dark),
+                            center = Offset(this.size.width * 0.32f, this.size.height * 0.28f),
+                            radius = r * 1.6f,
+                        )
+                    )
+                    // glossy top highlight
+                    drawOval(
+                        Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0f)),
+                            startY = this.size.height * 0.06f, endY = this.size.height * 0.5f,
+                        ),
+                        topLeft = Offset(this.size.width * 0.18f, this.size.height * 0.06f),
+                        size = Size(this.size.width * 0.64f, this.size.height * 0.42f),
+                    )
+                    // small sparkle
+                    drawCircle(Color.White.copy(alpha = 0.7f), radius = r * 0.09f, center = Offset(this.size.width * 0.3f, this.size.height * 0.24f))
+                }
+                .border(1.5.dp, Color.White.copy(alpha = 0.55f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 Fmt.initials(name),
                 color = Color.White,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 fontSize = (size.value * 0.36f).sp,
+                style = androidx.compose.ui.text.TextStyle(
+                    shadow = androidx.compose.ui.graphics.Shadow(dark.copy(alpha = 0.6f), Offset(0f, 2f), 4f)
+                ),
             )
         }
         Box(
             Modifier
-                .size(size * 0.42f)
+                .size(size * 0.44f)
                 .align(Alignment.BottomEnd)
+                .shadow(3.dp, CircleShape)
                 .clip(CircleShape)
-                .background(Color.White)
-                .padding(2.dp)
-                .clip(CircleShape)
-                .background(c.copy(alpha = 0.16f)),
+                .background(Brush.radialGradient(listOf(Color.White, Color(0xFFF1EEFF))))
+                .border(1.dp, c.copy(alpha = 0.35f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(categoryIcon(category), null, tint = c, modifier = Modifier.size(size * 0.26f))
         }
     }
+}
+
+/** Glossy bubble used for bank icons. */
+@Composable
+fun BubbleIcon(icon: ImageVector, color: Color, size: Dp = 40.dp) {
+    val light = androidx.compose.ui.graphics.lerp(color, Color.White, 0.45f)
+    val dark = androidx.compose.ui.graphics.lerp(color, Color.Black, 0.25f)
+    Box(
+        Modifier
+            .size(size)
+            .shadow(size * 0.18f, CircleShape, ambientColor = color, spotColor = color)
+            .clip(CircleShape)
+            .drawBehind {
+                drawCircle(Brush.radialGradient(listOf(light, color, dark), center = Offset(this.size.width * 0.3f, this.size.height * 0.28f), radius = this.size.minDimension * 0.8f))
+                drawOval(
+                    Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.5f), Color.Transparent), startY = 0f, endY = this.size.height * 0.5f),
+                    topLeft = Offset(this.size.width * 0.18f, this.size.height * 0.05f),
+                    size = Size(this.size.width * 0.64f, this.size.height * 0.4f),
+                )
+            }
+            .border(1.5.dp, Color.White.copy(alpha = 0.55f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(size * 0.5f)) }
 }
 
 @Composable
@@ -119,15 +171,19 @@ fun SectionCard(
     onAction: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = AppColors.Card),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    Box(
+        modifier
+            .fillMaxWidth()
+            .shadow(14.dp, RoundedCornerShape(26.dp), ambientColor = AppColors.Glow.copy(alpha = 0.25f), spotColor = AppColors.Glow.copy(alpha = 0.35f))
+            .clip(RoundedCornerShape(26.dp))
+            .background(Color.White)
+            .border(1.dp, Brush.linearGradient(listOf(Color(0xFFE4DCFF), Color.White, Color(0xFFFBE0F0))), RoundedCornerShape(26.dp)),
     ) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = AppColors.TextMain, modifier = Modifier.weight(1f))
+                Box(Modifier.size(width = 4.dp, height = 18.dp).clip(RoundedCornerShape(50)).background(AppColors.navBrush))
+                Spacer(Modifier.width(8.dp))
+                Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = AppColors.TextMain, modifier = Modifier.weight(1f))
                 if (action != null && onAction != null) {
                     Text(
                         action,
@@ -233,8 +289,13 @@ fun UpcomingRow(u: UpcomingDebit, onSpeak: () -> Unit) {
 fun StatTile(label: String, value: String, brush: Brush, icon: ImageVector, modifier: Modifier = Modifier) {
     Box(
         modifier
-            .clip(RoundedCornerShape(18.dp))
+            .shadow(10.dp, RoundedCornerShape(22.dp), ambientColor = AppColors.Glow.copy(alpha = 0.3f), spotColor = AppColors.Glow.copy(alpha = 0.4f))
+            .clip(RoundedCornerShape(22.dp))
             .background(brush)
+            .drawBehind {
+                drawCircle(Color.White.copy(alpha = 0.14f), radius = this.size.height * 0.7f, center = Offset(this.size.width * 1.0f, 0f))
+                drawCircle(Color.White.copy(alpha = 0.10f), radius = this.size.height * 0.35f, center = Offset(this.size.width * 0.15f, this.size.height * 1.05f))
+            }
             .padding(14.dp),
     ) {
         Column {
@@ -244,7 +305,7 @@ fun StatTile(label: String, value: String, brush: Brush, icon: ImageVector, modi
                     contentAlignment = Alignment.Center,
                 ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(16.dp)) }
                 Spacer(Modifier.width(8.dp))
-                Text(label, color = Color.White.copy(alpha = 0.92f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(label, color = Color.White.copy(alpha = 0.92f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(8.dp))
             Text(value, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, maxLines = 1)
