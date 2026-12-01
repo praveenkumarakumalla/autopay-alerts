@@ -63,7 +63,7 @@ fun AppRoot(vm: MainViewModel) {
             if (vm.state.result == null) vm.refresh()
             try { ReminderScheduler.scheduleNext(ctx) } catch (_: Throwable) {}
         }
-        MainScaffold(vm)
+        if (vm.state.loading || vm.state.result == null) ScanningView(vm.progress) else MainScaffold(vm)
     }
 }
 

@@ -29,19 +29,32 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var state by mutableStateOf(UiState())
         private set
 
+    /** Live progress shown by the scanning animation. */
+    var progress by mutableStateOf<com.autopay.alerts.data.ScanProgress?>(null)
+        private set
+
     private val ctx get() = getApplication<Application>()
 
     fun refresh() {
         if (state.loading) return
         state = state.copy(loading = true)
+        progress = com.autopay.alerts.data.ScanProgress()
         viewModelScope.launch {
+            val started = System.currentTimeMillis()
             val r = withContext(Dispatchers.IO) {
                 try {
-                    SmsRepository.scan(ctx).also { Prefs(ctx).saveUpcoming(it.upcoming) }
+                    SmsRepository.scan(ctx, onProgress = { p ->
+                        viewModelScope.launch(Dispatchers.Main) { progress = p }
+                        // keep the scan visible like a live animation
+                        try { Thread.sleep(6) } catch (_: InterruptedException) {}
+                    }).also { Prefs(ctx).saveUpcoming(it.upcoming) }
                 } catch (e: Exception) {
                     ScanResult.EMPTY
                 }
             }
+            val minShow = 3_500L - (System.currentTimeMillis() - started)
+            if (minShow > 0) kotlinx.coroutines.delay(minShow)
+            progress = null
             state = state.copy(loading = false, result = r)
         }
     }

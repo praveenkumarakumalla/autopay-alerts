@@ -15,7 +15,13 @@ object SmsRepository {
     fun hasSmsPermission(ctx: Context) =
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
 
-    fun scan(ctx: Context, days: Int = 400, includeFraud: Boolean = true, maxMessages: Int = 25_000): ScanResult {
+    fun scan(
+        ctx: Context,
+        days: Int = 400,
+        includeFraud: Boolean = true,
+        maxMessages: Int = 25_000,
+        onProgress: ((ScanProgress) -> Unit)? = null,
+    ): ScanResult {
         if (!hasSmsPermission(ctx)) return ScanResult.EMPTY
         val now = System.currentTimeMillis()
         val since = now - days * DAY
@@ -40,6 +46,9 @@ object SmsRepository {
                 val iAddr = c.getColumnIndexOrThrow(Telephony.Sms.ADDRESS)
                 val iBody = c.getColumnIndexOrThrow(Telephony.Sms.BODY)
                 val iDate = c.getColumnIndexOrThrow(Telephony.Sms.DATE)
+                val count = minOf(c.count, maxMessages)
+                val bankSet = LinkedHashSet<String>()
+                var fraudCount = 0
                 while (c.moveToNext() && total < maxMessages) {
                     total++
                     val id = c.getLong(iId)
@@ -50,11 +59,20 @@ object SmsRepository {
                         val parsed = SmsParser.parse(id, sender, body, date)
                         if (parsed.isNotEmpty() || SmsParser.isBankMessage(sender, body)) bankCount++
                         for (p in parsed) when (p) {
-                            is Parsed.Transaction -> txns += p.txn
+                            is Parsed.Transaction -> { txns += p.txn; bankSet += p.txn.bank.short }
                             is Parsed.Upcoming -> explicit += p.item
                         }
                         if (includeFraud && date >= fraudSince && id !in dismissed) {
-                            FraudDetector.analyze(id, sender, body, date)?.let { fraud += it }
+                            FraudDetector.analyze(id, sender, body, date)?.let { fraud += it; fraudCount++ }
+                        }
+                        if (onProgress != null && (total % 25 == 0 || total == count)) {
+                            onProgress(
+                                ScanProgress(
+                                    scanned = total, total = count, bankSms = bankCount, txns = txns.size,
+                                    autoDebits = explicit.size + txns.count { it.isAutoPay }, fraud = fraudCount,
+                                    banks = bankSet.toList(), lastSender = sender, lastPreview = body.take(70),
+                                )
+                            )
                         }
                     } catch (e: Exception) {
                         Log.w("SmsRepository", "parse failed for $id", e)
@@ -86,6 +104,18 @@ object SmsRepository {
         return out
     }
 }
+
+data class ScanProgress(
+    val scanned: Int = 0,
+    val total: Int = 0,
+    val bankSms: Int = 0,
+    val txns: Int = 0,
+    val autoDebits: Int = 0,
+    val fraud: Int = 0,
+    val banks: List<String> = emptyList(),
+    val lastSender: String = "",
+    val lastPreview: String = "",
+)
 
 object UpcomingBuilder {
     private const val DAY = 86_400_000L
