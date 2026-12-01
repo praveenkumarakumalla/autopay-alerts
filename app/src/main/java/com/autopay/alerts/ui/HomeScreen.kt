@@ -1,0 +1,156 @@
+package com.autopay.alerts.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.autopay.alerts.MainViewModel
+import com.autopay.alerts.data.DateParser
+import com.autopay.alerts.data.ScanResult
+import com.autopay.alerts.data.Txn
+import com.autopay.alerts.data.TxnType
+import java.time.YearMonth
+import java.time.ZoneId
+
+fun monthOf(ms: Long): YearMonth = YearMonth.from(java.time.Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()))
+
+@Composable
+fun HomeScreen(
+    r: ScanResult,
+    vm: MainViewModel,
+    onOpenBank: (String) -> Unit,
+    onTxn: (Txn) -> Unit,
+    onSeeUpcoming: () -> Unit,
+    onSeeSafety: () -> Unit,
+    onSeeInsights: () -> Unit,
+) {
+    val thisMonth = remember(r) { YearMonth.now() }
+    val monthTx = remember(r) { r.txns.filter { monthOf(it.date) == thisMonth } }
+    val credit = monthTx.filter { it.type == TxnType.CREDIT }.sumOf { it.amount }
+    val debit = monthTx.filter { it.type == TxnType.DEBIT }.sumOf { it.amount }
+    val autoDebit = monthTx.filter { it.isAutoPay }.sumOf { it.amount }
+    val week = remember(r) {
+        val now = System.currentTimeMillis()
+        r.upcoming.filter { DateParser.daysBetween(now, it.dueDate) in 0L..7L }
+    }
+    val highFraud = r.fraud.count { it.level != "LOW" }
+    val bankCounts = remember(r) { r.txns.groupingBy { it.bank.code }.eachCount() }
+
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        item {
+            // Scan summary hero card
+            Box(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(AppColors.headerBrush).padding(18.dp),
+            ) {
+                Column {
+                    Text("This month · ${thisMonth.month.name.lowercase().replaceFirstChar { it.uppercase() }}", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
+                    Spacer(Modifier.height(4.dp))
+                    Text("Net " + (if (credit - debit >= 0) "+" else "−") + Fmt.money(kotlin.math.abs(credit - debit)), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        HeroStat("Scanned SMS", r.totalMessages.toString(), Modifier.weight(1f))
+                        HeroStat("Bank SMS", r.bankMessages.toString(), Modifier.weight(1f))
+                        HeroStat("Banks", r.banks.size.toString(), Modifier.weight(1f))
+                        HeroStat("Txns", r.txns.size.toString(), Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatTile("Received", Fmt.moneyShort(credit), AppColors.creditBrush, Icons.Filled.CallReceived, Modifier.weight(1f))
+                StatTile("Spent", Fmt.moneyShort(debit), AppColors.debitBrush, Icons.Filled.CallMade, Modifier.weight(1f))
+                StatTile("AutoPay", Fmt.moneyShort(autoDebit), AppColors.upcomingBrush, Icons.Filled.EventRepeat, Modifier.weight(1f))
+            }
+        }
+        if (highFraud > 0) item {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(AppColors.WarnBg).clickable { onSeeSafety() }.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.GppMaybe, null, tint = Color(0xFFB45309))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("$highFraud suspicious messages found", fontWeight = FontWeight.Bold, color = Color(0xFF92400E))
+                    Text("Links, fake challans, KYC scams. Tap to review.", fontSize = 12.sp, color = Color(0xFFB45309))
+                }
+                Icon(Icons.Filled.ChevronRight, null, tint = Color(0xFFB45309))
+            }
+        }
+        item {
+            SectionCard("Upcoming auto-debits · next 7 days", action = if (r.upcoming.isNotEmpty()) "See all" else null, onAction = onSeeUpcoming) {
+                if (week.isEmpty()) EmptyNote("No auto-debits due this week 🎉")
+                week.forEach { u -> UpcomingRow(u) { vm.speakUpcoming(u) } }
+                if (week.isNotEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    FilledTonalButton(onClick = { vm.speakAllUpcoming(week) }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Filled.RecordVoiceOver, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Read this week's auto-debits aloud")
+                    }
+                }
+            }
+        }
+        if (r.banks.isNotEmpty()) item {
+            Column {
+                Text("Your banks", fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(r.banks) { b ->
+                        Column(
+                            Modifier.width(110.dp).clip(RoundedCornerShape(18.dp)).background(Color.White).clickable { onOpenBank(b.code) }.padding(12.dp),
+                        ) {
+                            Box(
+                                Modifier.size(38.dp).clip(CircleShape).background(Color(b.color)),
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(Icons.Filled.AccountBalance, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
+                            Spacer(Modifier.height(8.dp))
+                            Text(b.short, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+                            Text("${bankCounts[b.code] ?: 0} txns", fontSize = 12.sp, color = AppColors.TextSub)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            SectionCard("Last 10 transactions", action = "Insights", onAction = onSeeInsights) {
+                if (r.txns.isEmpty()) EmptyNote("No bank transactions found in your SMS yet.")
+                r.txns.take(10).forEachIndexed { i, t ->
+                    if (i > 0) HorizontalDivider(color = AppColors.Line)
+                    TxnRow(t) { onTxn(t) }
+                }
+            }
+        }
+        item { Spacer(Modifier.height(8.dp)) }
+    }
+}
+
+@Composable
+private fun HeroStat(label: String, value: String, modifier: Modifier) {
+    Column(
+        modifier.clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.16f)).padding(vertical = 8.dp, horizontal = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(value, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
+        Text(label, color = Color.White.copy(alpha = 0.85f), fontSize = 10.sp, maxLines = 1)
+    }
+}

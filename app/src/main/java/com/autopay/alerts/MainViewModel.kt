@@ -1,0 +1,82 @@
+package com.autopay.alerts
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.autopay.alerts.data.Prefs
+import com.autopay.alerts.data.ScanResult
+import com.autopay.alerts.data.SmsRepository
+import com.autopay.alerts.data.Txn
+import com.autopay.alerts.data.TxnType
+import com.autopay.alerts.data.UpcomingDebit
+import com.autopay.alerts.voice.Phrases
+import com.autopay.alerts.voice.VoiceAnnouncer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+data class UiState(
+    val loading: Boolean = false,
+    val result: ScanResult? = null,
+    val speaking: Boolean = false,
+)
+
+class MainViewModel(app: Application) : AndroidViewModel(app) {
+
+    var state by mutableStateOf(UiState())
+        private set
+
+    private val ctx get() = getApplication<Application>()
+
+    fun refresh() {
+        if (state.loading) return
+        state = state.copy(loading = true)
+        viewModelScope.launch {
+            val r = withContext(Dispatchers.IO) {
+                try {
+                    SmsRepository.scan(ctx).also { Prefs(ctx).saveUpcoming(it.upcoming) }
+                } catch (e: Exception) {
+                    ScanResult.EMPTY
+                }
+            }
+            state = state.copy(loading = false, result = r)
+        }
+    }
+
+    private fun say(build: (String) -> List<String>) {
+        if (state.speaking) return
+        state = state.copy(speaking = true)
+        viewModelScope.launch {
+            try { VoiceAnnouncer.speak(ctx, build) } finally { state = state.copy(speaking = false) }
+        }
+    }
+
+    fun speakUpcoming(u: UpcomingDebit) = say { lang -> listOf(Phrases.upcoming(lang, u.merchant.name, u.amount, u.dueDate)) }
+
+    fun speakAllUpcoming(list: List<UpcomingDebit>) = say { lang ->
+        if (list.isEmpty()) listOf(
+            when (lang) {
+                "te" -> "ఈ వారం ఎలాంటి ఆటో డెబిట్స్ లేవు."
+                "hi" -> "इस हफ्ते कोई ऑटो डेबिट नहीं है।"
+                else -> "No auto debits this week."
+            }
+        ) else list.map { Phrases.upcoming(lang, it.merchant.name, it.amount, it.dueDate) }
+    }
+
+    fun speakTxn(t: Txn) = say { lang ->
+        listOf(
+            if (t.type == TxnType.CREDIT) Phrases.credit(lang, t.amount, t.counterparty, t.bank.short, t.viaApp)
+            else Phrases.debit(lang, t.amount, t.merchant.name, t.bank.short)
+        )
+    }
+
+    fun testVoice() = say { lang -> listOf(Phrases.test(lang)) }
+
+    fun dismissFraud(id: Long) {
+        Prefs(ctx).dismissFraud(id)
+        state.result?.let { r -> state = state.copy(result = r.copy(fraud = r.fraud.filterNot { it.id == id })) }
+    }
+}

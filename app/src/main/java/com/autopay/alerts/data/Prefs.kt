@@ -1,0 +1,117 @@
+package com.autopay.alerts.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import org.json.JSONArray
+import org.json.JSONObject
+
+class Prefs(context: Context) {
+    private val sp: SharedPreferences =
+        context.applicationContext.getSharedPreferences("autopay_prefs", Context.MODE_PRIVATE)
+
+    var onboarded: Boolean
+        get() = sp.getBoolean("onboarded", false)
+        set(v) = sp.edit().putBoolean("onboarded", v).apply()
+
+    var voiceEnabled: Boolean
+        get() = sp.getBoolean("voice_enabled", true)
+        set(v) = sp.edit().putBoolean("voice_enabled", v).apply()
+
+    var voiceCredit: Boolean
+        get() = sp.getBoolean("voice_credit", true)
+        set(v) = sp.edit().putBoolean("voice_credit", v).apply()
+
+    var voiceDebit: Boolean
+        get() = sp.getBoolean("voice_debit", true)
+        set(v) = sp.edit().putBoolean("voice_debit", v).apply()
+
+    var voiceReminder: Boolean
+        get() = sp.getBoolean("voice_reminder", true)
+        set(v) = sp.edit().putBoolean("voice_reminder", v).apply()
+
+    var voiceFraud: Boolean
+        get() = sp.getBoolean("voice_fraud", true)
+        set(v) = sp.edit().putBoolean("voice_fraud", v).apply()
+
+    var loudMode: Boolean
+        get() = sp.getBoolean("loud_mode", true)
+        set(v) = sp.edit().putBoolean("loud_mode", v).apply()
+
+    /** "en", "te" or "hi" */
+    var language: String
+        get() = sp.getString("language", "en") ?: "en"
+        set(v) = sp.edit().putString("language", v).apply()
+
+    var reminderHour: Int
+        get() = sp.getInt("reminder_hour", 9)
+        set(v) = sp.edit().putInt("reminder_hour", v.coerceIn(0, 23)).apply()
+
+    var eveningReminder: Boolean
+        get() = sp.getBoolean("evening_reminder", true)
+        set(v) = sp.edit().putBoolean("evening_reminder", v).apply()
+
+    var speechRate: Float
+        get() = sp.getFloat("speech_rate", 0.95f)
+        set(v) = sp.edit().putFloat("speech_rate", v).apply()
+
+    fun dismissedFraud(): Set<Long> =
+        (sp.getStringSet("dismissed_fraud", emptySet()) ?: emptySet()).mapNotNull { it.toLongOrNull() }.toSet()
+
+    fun dismissFraud(id: Long) {
+        val s = (sp.getStringSet("dismissed_fraud", emptySet()) ?: emptySet()).toMutableSet()
+        s += id.toString()
+        sp.edit().putStringSet("dismissed_fraud", s).apply()
+    }
+
+    // ---- Upcoming store (used by alarms & SMS receiver without a full rescan) ----
+
+    fun saveUpcoming(list: List<UpcomingDebit>) {
+        val arr = JSONArray()
+        list.forEach { u ->
+            arr.put(JSONObject().apply {
+                put("key", u.key); put("mk", u.merchant.key); put("mn", u.merchant.name)
+                put("mc", u.merchant.color); put("mcat", u.merchant.category)
+                put("amt", u.amount); put("due", u.dueDate); put("bn", u.bankName); put("bs", u.bankShort)
+                put("bc", u.bankColor); put("src", u.source); put("ca", u.createdAt); put("sms", u.smsBody ?: "")
+            })
+        }
+        sp.edit().putString("upcoming_json", arr.toString()).apply()
+    }
+
+    fun loadUpcoming(): List<UpcomingDebit> {
+        val raw = sp.getString("upcoming_json", null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                UpcomingDebit(
+                    key = o.getString("key"),
+                    merchant = MerchantRegistry.fromStored(o.getString("mk"), o.getString("mn"), o.getLong("mc"), o.getString("mcat")),
+                    amount = o.getDouble("amt"), dueDate = o.getLong("due"), bankName = o.getString("bn"),
+                    bankShort = o.getString("bs"), bankColor = o.getLong("bc"), source = o.getString("src"),
+                    createdAt = o.optLong("ca", 0L), smsBody = o.optString("sms").ifBlank { null },
+                )
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    fun addUpcoming(item: UpcomingDebit) {
+        val list = loadUpcoming().filterNot {
+            it.key == item.key || (it.merchant.key == item.merchant.key && kotlin.math.abs(it.dueDate - item.dueDate) < 4L * 86_400_000L)
+        } + item
+        saveUpcoming(list.sortedBy { it.dueDate })
+    }
+
+    fun wasAnnounced(slot: String, key: String): Boolean =
+        (sp.getStringSet("announced", emptySet()) ?: emptySet()).contains("$slot|$key")
+
+    fun markAnnounced(slot: String, keys: List<String>) {
+        val today = slot.substringBefore('#')
+        val s = (sp.getStringSet("announced", emptySet()) ?: emptySet())
+            .filter { it.startsWith(today) }.toMutableSet() // prune older days
+        keys.forEach { s += "$slot|$it" }
+        sp.edit().putStringSet("announced", s).apply()
+    }
+}

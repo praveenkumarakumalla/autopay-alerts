@@ -1,0 +1,141 @@
+package com.autopay.alerts.ui
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.PowerManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import com.autopay.alerts.ReminderScheduler
+
+object Perms {
+    fun granted(ctx: Context, p: String) = ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED
+    fun hasSms(ctx: Context) = granted(ctx, Manifest.permission.READ_SMS) && granted(ctx, Manifest.permission.RECEIVE_SMS)
+    fun hasNotif(ctx: Context) = Build.VERSION.SDK_INT < 33 || granted(ctx, Manifest.permission.POST_NOTIFICATIONS)
+    fun batteryOk(ctx: Context): Boolean =
+        ctx.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(ctx.packageName) ?: false
+}
+
+@Composable
+fun PermissionScreen(onContinue: () -> Unit) {
+    val ctx = LocalContext.current
+    var tick by remember { mutableIntStateOf(0) }
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) tick++ }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+    val sms = remember(tick) { Perms.hasSms(ctx) }
+    val notif = remember(tick) { Perms.hasNotif(ctx) }
+    val battery = remember(tick) { Perms.batteryOk(ctx) }
+    val exact = remember(tick) { ReminderScheduler.canExact(ctx) }
+
+    val smsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { tick++ }
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
+
+    Column(
+        Modifier.fillMaxSize().background(AppColors.Bg).verticalScroll(rememberScrollState()),
+    ) {
+        Box(
+            Modifier.fillMaxWidth().background(AppColors.headerBrush).padding(horizontal = 24.dp, vertical = 36.dp),
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                Box(Modifier.size(76.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.NotificationsActive, null, tint = Color.White, modifier = Modifier.size(42.dp))
+                }
+                Spacer(Modifier.height(14.dp))
+                Text("AutoPay Alerts", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Never miss an auto-debit. Hear every credit. Catch fraud SMS.",
+                    color = Color.White.copy(alpha = 0.9f), textAlign = TextAlign.Center, fontSize = 14.sp,
+                )
+            }
+        }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            PermRow(Icons.Filled.Sms, "Read bank SMS", "Required. Scans bank messages on your phone to find transactions & auto-debits.", sms) {
+                smsLauncher.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS))
+            }
+            if (Build.VERSION.SDK_INT >= 33) {
+                PermRow(Icons.Filled.Notifications, "Notifications", "Shows reminders and fraud warnings.", notif) {
+                    notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+            PermRow(Icons.Filled.BatteryChargingFull, "Run in background", "Stops the battery saver from blocking voice alerts.", battery) {
+                openBatterySettings(ctx)
+            }
+            if (Build.VERSION.SDK_INT >= 31) {
+                PermRow(Icons.Filled.Alarm, "Alarms & reminders", "Speaks reminders exactly on time, 2 days before each debit.", exact) {
+                    openExactAlarm(ctx)
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFE7F8EE)).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.Lock, null, tint = AppColors.Credit)
+                Spacer(Modifier.width(10.dp))
+                Text("100% offline & private. Your SMS never leave this phone.", fontSize = 13.sp, color = Color(0xFF166534))
+            }
+            Spacer(Modifier.height(4.dp))
+            Button(
+                onClick = onContinue,
+                enabled = sms,
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                shape = RoundedCornerShape(16.dp),
+            ) {
+                Text(if (sms) "Scan my bank messages" else "Allow SMS access to continue", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermRow(icon: ImageVector, title: String, desc: String, ok: Boolean, onGrant: () -> Unit) {
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(42.dp).clip(CircleShape).background(if (ok) AppColors.CreditBg else Color(0xFFEDE9FF)),
+                contentAlignment = Alignment.Center,
+            ) { Icon(icon, null, tint = if (ok) AppColors.Credit else AppColors.Brand) }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(desc, fontSize = 12.sp, color = AppColors.TextSub)
+            }
+            Spacer(Modifier.width(8.dp))
+            if (ok) Icon(Icons.Filled.CheckCircle, "Granted", tint = AppColors.Credit)
+            else FilledTonalButton(onClick = onGrant) { Text("Allow") }
+        }
+    }
+}

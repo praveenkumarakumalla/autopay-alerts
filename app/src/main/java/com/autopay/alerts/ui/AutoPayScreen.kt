@@ -1,0 +1,70 @@
+package com.autopay.alerts.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.autopay.alerts.MainViewModel
+import com.autopay.alerts.data.DateParser
+import com.autopay.alerts.data.ScanResult
+import com.autopay.alerts.data.Txn
+
+@Composable
+fun AutoPayScreen(r: ScanResult, vm: MainViewModel, onTxn: (Txn) -> Unit) {
+    val now = System.currentTimeMillis()
+    val week = remember(r) { r.upcoming.filter { DateParser.daysBetween(now, it.dueDate) in 0L..7L } }
+    val later = remember(r) { r.upcoming.filter { DateParser.daysBetween(now, it.dueDate) > 7L } }
+    val history = remember(r) { r.txns.filter { it.isAutoPay } }
+    val monthly = remember(r) { r.upcoming.sumOf { it.amount } }
+
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatTile("This week", "${week.size} due", AppColors.debitBrush, Icons.Filled.Alarm, Modifier.weight(1f))
+                StatTile("Upcoming total", Fmt.moneyShort(monthly), AppColors.upcomingBrush, Icons.Filled.EventRepeat, Modifier.weight(1f))
+            }
+        }
+        item {
+            SectionCard("Due in the next 7 days") {
+                if (week.isEmpty()) EmptyNote("Nothing due this week.")
+                week.forEach { UpcomingRow(it) { vm.speakUpcoming(it) } }
+                Spacer(Modifier.height(6.dp))
+                Button(onClick = { vm.speakAllUpcoming(week) }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.RecordVoiceOver, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Speak reminders now")
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Voice reminders play automatically 2 days before, 1 day before and on the due day (morning & evening).",
+                    fontSize = 12.sp, color = AppColors.TextSub,
+                )
+            }
+        }
+        item {
+            SectionCard("Later") {
+                if (later.isEmpty()) EmptyNote("No other auto-debits detected yet.")
+                later.forEach { UpcomingRow(it) { vm.speakUpcoming(it) } }
+            }
+        }
+        item {
+            SectionCard("AutoPay history") {
+                if (history.isEmpty()) EmptyNote("No auto-debit / mandate payments found in SMS.")
+                history.take(60).forEachIndexed { i, t ->
+                    if (i > 0) HorizontalDivider(color = AppColors.Line)
+                    TxnRow(t) { onTxn(t) }
+                }
+            }
+        }
+    }
+}

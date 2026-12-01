@@ -1,0 +1,48 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build release APK
+        run: gradle --no-daemon --stacktrace assembleRelease
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/release/app-release.apk AutoPayAlerts.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoPayAlerts-apk
+          path: AutoPayAlerts.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: AutoPay Alerts v1.0.${{ github.run_number }}
+          body: |
+            Install **AutoPayAlerts.apk** on your Android phone (allow "Install unknown apps").
+            Then open the app → allow SMS, Notifications, Battery and Alarms.
+          files: AutoPayAlerts.apk
+          make_latest: true
