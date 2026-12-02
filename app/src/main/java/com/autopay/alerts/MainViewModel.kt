@@ -93,6 +93,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun testVoice() = say { lang -> listOf(Phrases.test(lang)) }
 
+    /** Tests the Gemini voice directly and reports the result for Settings. */
+    var geminiStatus by mutableStateOf<String?>(null)
+        private set
+
+    fun testGemini() {
+        val p = Prefs(ctx)
+        geminiStatus = "Testing…"
+        viewModelScope.launch {
+            val lang = p.language
+            val pcm = com.autopay.alerts.voice.GeminiTts.synth(ctx, p.geminiKey, p.geminiModel, p.geminiVoice, lang, Phrases.test(lang))
+            if (pcm != null) {
+                geminiStatus = "✅ Gemini voice is working"
+                com.autopay.alerts.voice.GeminiTts.play(pcm)
+            } else {
+                geminiStatus = "❌ " + (com.autopay.alerts.voice.GeminiTts.lastError ?: "Could not create voice")
+            }
+        }
+    }
+
     fun dismissFraud(id: Long) {
         Prefs(ctx).dismissFraud(id)
         state.result?.let { r -> state = state.copy(result = r.copy(fraud = r.fraud.filterNot { it.id == id })) }

@@ -28,6 +28,9 @@ object GeminiTts {
 
     data class Pcm(val data: ByteArray, val sampleRate: Int)
 
+    /** Human-readable reason for the last failure (shown in Settings). */
+    @Volatile var lastError: String? = null
+
     private fun styleFor(lang: String) = when (lang) {
         "te" -> "Read this Telugu sentence aloud like a native Telugu speaking man from Andhra Pradesh, with natural, clear pronunciation and a calm, friendly tone. Read numbers in Telugu"
         "hi" -> "Read this Hindi sentence aloud like a native Hindi speaking man, with natural clear pronunciation and a calm, friendly tone"
@@ -49,7 +52,11 @@ object GeminiTts {
             }
             val tryModels = listOf(model) + models.filter { it != model }
             for (m in tryModels) {
-                val res = try { request(apiKey, m, voice, lang, text) } catch (e: Exception) { Log.w("GeminiTts", "request $m", e); null }
+                val res = try { request(apiKey, m, voice, lang, text) } catch (e: Exception) {
+                    lastError = if (e is java.net.UnknownHostException || e is java.net.SocketTimeoutException) "No internet connection" else (e.message ?: e.javaClass.simpleName)
+                    Log.w("GeminiTts", "request $m", e); null
+                }
+                if (res == null && lastError?.startsWith("Invalid API key") == true) break
                 if (res != null) {
                     try {
                         // keep cache small
@@ -83,7 +90,16 @@ object GeminiTts {
             c.outputStream.use { it.write(body.toString().toByteArray()) }
             val code = c.responseCode
             if (code != 200) {
-                Log.w("GeminiTts", "HTTP $code ${c.errorStream?.bufferedReader()?.readText()?.take(300)}")
+                val err = c.errorStream?.bufferedReader()?.readText().orEmpty()
+                val msg = try { JSONObject(err).getJSONObject("error").optString("message") } catch (_: Exception) { "" }
+                lastError = when (code) {
+                    400 -> if (msg.contains("API key", true)) "Invalid API key. Create a new one at aistudio.google.com/apikey" else "Request error: ${msg.take(120)}"
+                    401, 403 -> "Key not allowed (HTTP $code). ${msg.take(120)}"
+                    404 -> "Model not available: $model"
+                    429 -> "Free daily limit reached. Phone voice will be used until it resets."
+                    else -> "HTTP $code ${msg.take(120)}"
+                }
+                Log.w("GeminiTts", "HTTP $code $err".take(400))
                 return null
             }
             val json = JSONObject(c.inputStream.bufferedReader().readText())
@@ -94,7 +110,7 @@ object GeminiTts {
                 val mime = inline.optString("mimeType", inline.optString("mime_type", ""))
                 val rate = Regex("rate=(\\d+)").find(mime)?.groupValues?.get(1)?.toIntOrNull() ?: 24000
                 val data = Base64.decode(inline.getString("data"), Base64.DEFAULT)
-                if (data.size > 1000) return Pcm(data, rate)
+                if (data.size > 1000) { lastError = null; return Pcm(data, rate) }
             }
             return null
         } finally {

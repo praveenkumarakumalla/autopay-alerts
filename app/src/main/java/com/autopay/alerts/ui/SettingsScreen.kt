@@ -190,7 +190,7 @@ private fun VoiceEngineCard(vm: MainViewModel, lang: String) {
             Column(Modifier.padding(start = 12.dp, top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = key,
-                    onValueChange = { key = it; p.geminiKey = it },
+                    onValueChange = { key = it.trim(); p.geminiKey = it.trim() },
                     label = { Text("Gemini API key") },
                     singleLine = true,
                     visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
@@ -223,8 +223,17 @@ private fun VoiceEngineCard(vm: MainViewModel, lang: String) {
                         }
                     }
                 }
-                Button(onClick = { vm.testVoice() }, enabled = key.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+Button(
+                    onClick = { vm.testGemini() }, enabled = key.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth().height(50.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                ) {
                     Icon(Icons.Filled.VolumeUp, null); Spacer(Modifier.width(8.dp)); Text("Test Gemini voice")
+                }
+                vm.geminiStatus?.let { st ->
+                    Text(
+                        st, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        color = if (st.startsWith("✅")) AppColors.Credit else if (st.startsWith("❌")) AppColors.Debit else AppColors.TextSub,
+                    )
                 }
             }
         }
