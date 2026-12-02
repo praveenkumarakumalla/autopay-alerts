@@ -47,6 +47,10 @@ import com.autopay.alerts.data.Txn
 import com.autopay.alerts.data.TxnType
 import com.autopay.alerts.data.UpcomingDebit
 
+/** Raised look: soft pink shadow so cards and tabs appear to come out of the screen. */
+fun Modifier.raised(shape: Shape, elevation: Dp = 10.dp): Modifier =
+    this.shadow(elevation, shape, clip = false, ambientColor = AppColors.Shadow.copy(alpha = 0.45f), spotColor = AppColors.Shadow.copy(alpha = 0.55f))
+
 /** iOS app-icon "squircle". */
 val Squircle: Shape = RoundedCornerShape(percent = 24)
 
@@ -193,7 +197,8 @@ fun SectionCard(
             }
         }
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(AppColors.Card).padding(horizontal = 16.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().raised(RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp)).background(AppColors.Card)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             content = content,
         )
     }
@@ -265,7 +270,7 @@ fun UpcomingRow(u: UpcomingDebit, onSpeak: () -> Unit) {
 /** iOS widget-style tile: white rounded card, coloured icon squircle, big number. */
 @Composable
 fun StatTile(label: String, value: String, brush: Brush, icon: ImageVector, modifier: Modifier = Modifier) {
-    Column(modifier.clip(RoundedCornerShape(18.dp)).background(Color.White).padding(14.dp)) {
+    Column(modifier.raised(RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(Color.White).padding(14.dp)) {
         Box(Modifier.size(30.dp).clip(Squircle).background(brush), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp))
         }
@@ -313,7 +318,7 @@ fun SegmentedControl(items: List<String>, selected: Int, modifier: Modifier = Mo
             val sel = i == selected
             Box(
                 Modifier.weight(1f).height(32.dp)
-                    .then(if (sel) Modifier.shadow(2.dp, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)).background(Color.White) else Modifier)
+                    .then(if (sel) Modifier.raised(RoundedCornerShape(8.dp), 5.dp).clip(RoundedCornerShape(8.dp)).background(Color.White) else Modifier)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSelect(i)
                     },

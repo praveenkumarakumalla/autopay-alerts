@@ -211,8 +211,9 @@ fun InsightsScreen(r: ScanResult, onTxn: (Txn) -> Unit) {
         }
         items(mTx.take(300), key = { it.id }) { t ->
             Box(
-                Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-                    .background(Color.White).padding(horizontal = 8.dp),
+                Modifier.fillMaxWidth().raised(androidx.compose.foundation.shape.RoundedCornerShape(16.dp), 5.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                    .background(Color.White).padding(horizontal = 14.dp),
             ) { TxnRow(t) { onTxn(t) } }
         }
     }

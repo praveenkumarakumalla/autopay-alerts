@@ -68,7 +68,7 @@ fun BanksScreen(r: ScanResult, selected: String?, onSelect: (String?) -> Unit, o
         // iOS search field + segmented control + export
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(
-                Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp)).background(AppColors.Fill).padding(horizontal = 10.dp),
+                Modifier.weight(1f).height(42.dp).raised(RoundedCornerShape(14.dp), 5.dp).clip(RoundedCornerShape(14.dp)).background(Color.White).padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(androidx.compose.material.icons.Icons.Filled.Search, null, tint = AppColors.TextSub, modifier = Modifier.size(20.dp))
@@ -90,7 +90,7 @@ fun BanksScreen(r: ScanResult, selected: String?, onSelect: (String?) -> Unit, o
             }
             Spacer(Modifier.width(8.dp))
             Box(
-                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AppColors.Fill).iosPress {
+                Modifier.size(42.dp).raised(RoundedCornerShape(14.dp), 5.dp).clip(RoundedCornerShape(14.dp)).background(Color.White).iosPress {
                     try { com.autopay.alerts.Exporter.shareCsv(ctx, list) } catch (_: Exception) {}
                 },
                 contentAlignment = Alignment.Center,
@@ -103,7 +103,7 @@ fun BanksScreen(r: ScanResult, selected: String?, onSelect: (String?) -> Unit, o
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White).padding(16.dp)) {
+                Column(Modifier.fillMaxWidth().raised(RoundedCornerShape(20.dp), 12.dp).clip(RoundedCornerShape(20.dp)).background(Color.White).padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (bank != null) BankLogo(bank.code, bank.color, 44.dp) else BubbleIcon(androidx.compose.material.icons.Icons.Filled.AccountBalance, AppColors.Blue, 44.dp)
                         Spacer(Modifier.width(12.dp))
@@ -140,7 +140,7 @@ fun BanksScreen(r: ScanResult, selected: String?, onSelect: (String?) -> Unit, o
             }
             if (list.isEmpty()) item { EmptyNote("No transactions for this bank.") }
             items(list.take(400), key = { it.id }) { t ->
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White).padding(horizontal = 14.dp)) {
+                Box(Modifier.fillMaxWidth().raised(RoundedCornerShape(16.dp), 5.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(horizontal = 14.dp)) {
                     TxnRow(t) { onTxn(t) }
                 }
             }
@@ -151,10 +151,10 @@ fun BanksScreen(r: ScanResult, selected: String?, onSelect: (String?) -> Unit, o
 
 @Composable
 private fun BankChip(label: String, count: Int, code: String?, color: Long?, selected: Boolean, onClick: () -> Unit) {
-    val bg = if (selected) AppColors.TextMain else Color.White
+    val bg = if (selected) AppColors.Blue else Color.White
     val fg = if (selected) Color.White else AppColors.TextMain
     Row(
-        Modifier.height(40.dp).clip(RoundedCornerShape(50)).background(bg).iosPress(onClick).padding(start = if (code != null) 5.dp else 14.dp, end = 14.dp),
+        Modifier.padding(vertical = 4.dp).height(40.dp).raised(RoundedCornerShape(50), if (selected) 8.dp else 4.dp).clip(RoundedCornerShape(50)).background(bg).iosPress(onClick).padding(start = if (code != null) 5.dp else 14.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (code != null && color != null) {

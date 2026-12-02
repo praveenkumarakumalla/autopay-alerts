@@ -98,9 +98,9 @@ private fun MainScaffold(vm: MainViewModel) {
     val haptic = LocalHapticFeedback.current
     val ctx = LocalContext.current
 
-    Column(Modifier.fillMaxSize().background(AppColors.Bg)) {
+    Column(Modifier.fillMaxSize().background(AppColors.bgBrush)) {
         // ---- iOS large-title navigation bar ----
-        Column(Modifier.fillMaxWidth().background(AppColors.Bg).statusBarsPadding().padding(start = 18.dp, end = 10.dp, top = 6.dp)) {
+        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 18.dp, end = 10.dp, top = 6.dp)) {
             Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (tab >= 5) {
                     Row(
@@ -155,21 +155,25 @@ private fun MainScaffold(vm: MainViewModel) {
             }
         }
 
-        // ---- iOS tab bar ----
-        Column(Modifier.fillMaxWidth().background(Color(0xFFF9F9F9))) {
-            HorizontalDivider(thickness = 0.5.dp, color = Color(0xFFC6C6C8))
-            Row(
-                Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                navItems.forEachIndexed { i, item ->
-                    TabItem(item.icon, item.label, selected = tab == i, badge = if (i == 4) fraudCount else 0, modifier = Modifier.weight(1f)) {
-                        if (tab != i) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        tab = i
-                    }
+        // ---- raised floating tab bar ----
+        Row(
+            Modifier
+                .navigationBarsPadding()
+                .padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 10.dp)
+                .fillMaxWidth()
+                .height(68.dp)
+                .raised(RoundedCornerShape(26.dp), 16.dp)
+                .clip(RoundedCornerShape(26.dp))
+                .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFFFF5F9))))
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            navItems.forEachIndexed { i, item ->
+                TabItem(item.icon, item.label, selected = tab == i, badge = if (i == 4) fraudCount else 0, modifier = Modifier.weight(1f)) {
+                    if (tab != i) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    tab = i
                 }
             }
-            Spacer(Modifier.navigationBarsPadding())
         }
     }
 
@@ -183,25 +187,41 @@ private fun NavIcon(icon: ImageVector, desc: String, onClick: () -> Unit) {
 
 @Composable
 private fun TabItem(icon: ImageVector, label: String, selected: Boolean, badge: Int, modifier: Modifier, onClick: () -> Unit) {
-    val color by animateColorAsState(if (selected) AppColors.Blue else Color(0xFF8E8E93), label = "tab")
-    val sc by animateFloatAsState(if (selected) 1.08f else 1f, spring(dampingRatio = 0.5f, stiffness = 600f), label = "s")
-    Column(
+    val color by animateColorAsState(if (selected) Color.White else AppColors.TextSub, label = "tab")
+    val lift by androidx.compose.animation.core.animateDpAsState(if (selected) (-3).dp else 0.dp, spring(dampingRatio = 0.5f, stiffness = 500f), label = "lift")
+    val sc by animateFloatAsState(if (selected) 1f else 0.94f, spring(dampingRatio = 0.5f, stiffness = 600f), label = "s")
+    Box(
         modifier.fillMaxHeight().clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onClick() },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        contentAlignment = Alignment.Center,
     ) {
-        Box(contentAlignment = Alignment.TopEnd) {
-            Icon(icon, label, tint = color, modifier = Modifier.size(27.dp).scale(sc))
-            if (badge > 0) {
-                Box(
-                    Modifier.offset(x = 9.dp, y = (-4).dp).defaultMinSize(minWidth = 18.dp).height(18.dp)
-                        .clip(RoundedCornerShape(50)).background(AppColors.Debit).padding(horizontal = 4.dp),
-                    contentAlignment = Alignment.Center,
-                ) { Text(if (badge > 99) "99+" else "$badge", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+        Column(
+            Modifier
+                .offset(y = lift)
+                .scale(sc)
+                .then(
+                    if (selected) Modifier
+                        .raised(RoundedCornerShape(18.dp), 10.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFFFF6FA3), AppColors.Blue)))
+                    else Modifier
+                )
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(contentAlignment = Alignment.TopEnd) {
+                Icon(icon, label, tint = color, modifier = Modifier.size(24.dp))
+                if (badge > 0) {
+                    Box(
+                        Modifier.offset(x = 10.dp, y = (-6).dp).defaultMinSize(minWidth = 17.dp).height(17.dp)
+                            .clip(RoundedCornerShape(50)).background(if (selected) Color.White else AppColors.Debit).padding(horizontal = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(if (badge > 99) "99+" else "$badge", color = if (selected) AppColors.Debit else Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
+            Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
         }
-        Spacer(Modifier.height(2.dp))
-        Text(label, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = color, maxLines = 1)
     }
 }
 

@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -78,7 +79,7 @@ fun HomeScreen(
         ) {
             // 1. Hero: this month at a glance
             item {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White).padding(18.dp)) {
+                Column(Modifier.fillMaxWidth().raised(RoundedCornerShape(24.dp), 14.dp).clip(RoundedCornerShape(24.dp)).background(Color.White).padding(18.dp)) {
                     Text(
                         month.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH) + " spending",
                         fontSize = 14.sp, color = AppColors.TextSub, fontWeight = FontWeight.SemiBold,
@@ -117,7 +118,7 @@ fun HomeScreen(
             // 3. Alert strip (only when needed)
             if (risky > 0) item {
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(AppColors.WarnBg).iosPress(onSeeSafety).padding(14.dp),
+                    Modifier.fillMaxWidth().raised(RoundedCornerShape(16.dp), 6.dp).clip(RoundedCornerShape(16.dp)).background(AppColors.WarnBg).iosPress(onSeeSafety).padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Filled.GppMaybe, null, tint = AppColors.Warn)
@@ -204,7 +205,8 @@ private fun MiniStat(label: String, value: String, dot: Color, modifier: Modifie
 private fun QuickAction(icon: ImageVector, label: String, color: Color, onClick: () -> Unit) {
     Column(Modifier.width(76.dp).iosPress(onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(Color.White),
+            Modifier.size(58.dp).raised(RoundedCornerShape(19.dp), 9.dp).clip(RoundedCornerShape(19.dp))
+                .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFFFF4F8)))),
             contentAlignment = Alignment.Center,
         ) { Icon(icon, label, tint = color, modifier = Modifier.size(26.dp)) }
         Spacer(Modifier.height(6.dp))

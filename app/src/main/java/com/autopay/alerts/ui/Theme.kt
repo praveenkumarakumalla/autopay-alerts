@@ -18,12 +18,12 @@ import com.autopay.alerts.R
 
 /** Apple (iOS) system colour palette — light appearance. */
 object AppColors {
-    val Blue = Color(0xFF007AFF)
+    val Blue = Color(0xFFD6336C)        // accent: berry rose (fits the baby-pink theme)
     val Indigo = Color(0xFF5856D6)
     val Purple = Color(0xFFAF52DE)
     val Teal = Color(0xFF30B0C7)
     val Brand = Blue
-    val BrandDark = Color(0xFF0062CC)
+    val BrandDark = Color(0xFFB0244F)
     val Pink = Color(0xFFFF2D55)
     val Credit = Color(0xFF34C759)
     val CreditBg = Color(0xFFE8F8EC)
@@ -31,18 +31,20 @@ object AppColors {
     val DebitBg = Color(0xFFFFEBEA)
     val Warn = Color(0xFFFF9500)
     val WarnBg = Color(0xFFFFF4E5)
-    val Bg = Color(0xFFF2F2F7)          // systemGroupedBackground
+    val Bg = Color(0xFFFCE9F0)          // baby pink background
     val Card = Color.White               // secondarySystemGroupedBackground
-    val TextMain = Color(0xFF000000)     // label
-    val TextSub = Color(0xFF6C6C70)      // secondaryLabel
+    val TextMain = Color(0xFF2A1520)     // deep plum-black
+    val TextSub = Color(0xFF7A5E68)      // warm grey-mauve
     val Tertiary = Color(0xFFAEAEB2)
-    val Line = Color(0xFFE5E5EA)         // separator
-    val Fill = Color(0xFFE9E9EE)         // tertiarySystemFill
-    val Glow = Color(0xFF000000)
+    val Line = Color(0xFFF3DCE5)         // separator
+    val Fill = Color(0xFFF8DDE7)         // soft pink fill
+    val Glow = Color(0xFFE07A9B)
+    /** Pink-tinted shadow that makes cards & tabs look raised */
+    val Shadow = Color(0xFFD9708F)
 
     // Apple Card / Wallet style gradients for hero cards
-    val headerBrush = Brush.linearGradient(listOf(Color(0xFF0A84FF), Color(0xFF5E5CE6), Color(0xFFBF5AF2)))
-    val bgBrush = Brush.verticalGradient(listOf(Bg, Bg))
+    val headerBrush = Brush.linearGradient(listOf(Color(0xFFFF7EB3), Color(0xFFD6336C), Color(0xFF8E44AD)))
+    val bgBrush = Brush.verticalGradient(listOf(Color(0xFFFDEFF4), Color(0xFFFCE6EE), Color(0xFFF9E0EA)))
     val navBrush = Brush.linearGradient(listOf(Blue, Blue))
     val creditBrush = Brush.linearGradient(listOf(Color(0xFF30D158), Color(0xFF28A745)))
     val debitBrush = Brush.linearGradient(listOf(Color(0xFFFF453A), Color(0xFFE0245E)))
@@ -62,11 +64,11 @@ val Inter = FontFamily(
 private val scheme = lightColorScheme(
     primary = AppColors.Blue,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFE5F1FF),
+    primaryContainer = Color(0xFFFFE0EA),
     onPrimaryContainer = AppColors.BrandDark,
     secondary = AppColors.Indigo,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE5F1FF),
+    secondaryContainer = Color(0xFFFFE0EA),
     onSecondaryContainer = AppColors.BrandDark,
     background = AppColors.Bg,
     onBackground = AppColors.TextMain,
