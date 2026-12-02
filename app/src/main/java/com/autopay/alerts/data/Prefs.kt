@@ -54,6 +54,10 @@ class Prefs(context: Context) {
         get() = sp.getFloat("speech_rate", 0.95f)
         set(v) = sp.edit().putFloat("speech_rate", v).apply()
 
+    var soundFx: Boolean
+        get() = sp.getBoolean("sound_fx", true)
+        set(v) = sp.edit().putBoolean("sound_fx", v).apply()
+
     /** "phone" (offline Android voice) or "gemini" (natural AI voice, needs key + internet) */
     var voiceEngine: String
         get() = sp.getString("voice_engine", "phone") ?: "phone"

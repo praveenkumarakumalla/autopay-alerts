@@ -57,8 +57,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     ScanResult.EMPTY
                 }
             }
-            val minShow = (if (state.showScanner) 3_500L else 600L) - (System.currentTimeMillis() - started)
+            val minShow = (if (state.showScanner) 4_000L else 600L) - (System.currentTimeMillis() - started)
             if (minShow > 0) kotlinx.coroutines.delay(minShow)
+            if (state.showScanner) {
+                // success moment: final numbers + chime + burst animation
+                progress = (progress ?: com.autopay.alerts.data.ScanProgress()).copy(
+                    scanned = r.totalMessages, total = r.totalMessages, bankSms = r.bankMessages, txns = r.txns.size,
+                    autoDebits = r.upcoming.size, fraud = r.fraud.size, done = true,
+                )
+                kotlinx.coroutines.delay(1_900L)
+            }
             progress = null
             state = state.copy(loading = false, result = r)
         }

@@ -49,6 +49,7 @@ object SmsRepository {
                 val iDate = c.getColumnIndexOrThrow(Telephony.Sms.DATE)
                 val count = minOf(c.count, maxMessages)
                 val bankSet = LinkedHashSet<String>()
+                val bankCodes = LinkedHashMap<String, Long>()
                 var fraudCount = 0
                 while (c.moveToNext() && total < maxMessages) {
                     total++
@@ -64,7 +65,7 @@ object SmsRepository {
                             creditAcc.add(sender, body, date, now, (parsed.firstOrNull { it is Parsed.Transaction } as? Parsed.Transaction)?.txn)
                         }
                         for (p in parsed) when (p) {
-                            is Parsed.Transaction -> { txns += p.txn; bankSet += p.txn.bank.short }
+                            is Parsed.Transaction -> { txns += p.txn; bankSet += p.txn.bank.short; bankCodes.putIfAbsent(p.txn.bank.code, p.txn.bank.color) }
                             is Parsed.Upcoming -> explicit += p.item
                         }
                         if (includeFraud && date >= fraudSince && id !in dismissed) {
@@ -76,6 +77,7 @@ object SmsRepository {
                                     scanned = total, total = count, bankSms = bankCount, txns = txns.size,
                                     autoDebits = explicit.size + txns.count { it.isAutoPay }, fraud = fraudCount,
                                     banks = bankSet.toList(), lastSender = sender, lastPreview = body.take(70),
+                                    bankCodes = bankCodes.entries.map { it.key to it.value },
                                 )
                             )
                         }
@@ -120,6 +122,8 @@ data class ScanProgress(
     val banks: List<String> = emptyList(),
     val lastSender: String = "",
     val lastPreview: String = "",
+    val bankCodes: List<Pair<String, Long>> = emptyList(),
+    val done: Boolean = false,
 )
 
 object UpcomingBuilder {

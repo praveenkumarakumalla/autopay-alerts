@@ -34,6 +34,7 @@ fun SettingsScreen(vm: MainViewModel) {
     var reminder by remember { mutableStateOf(p.voiceReminder) }
     var fraud by remember { mutableStateOf(p.voiceFraud) }
     var loud by remember { mutableStateOf(p.loudMode) }
+    var sfx by remember { mutableStateOf(p.soundFx) }
     var evening by remember { mutableStateOf(p.eveningReminder) }
     var lang by remember { mutableStateOf(p.language) }
     var hour by remember { mutableIntStateOf(p.reminderHour) }
@@ -50,6 +51,7 @@ fun SettingsScreen(vm: MainViewModel) {
             ToggleRow("Speak auto-debit reminders", reminder) { reminder = it; p.voiceReminder = it }
             ToggleRow("Speak fraud warnings", fraud) { fraud = it; p.voiceFraud = it }
             ToggleRow("Loud mode (max volume while speaking)", loud) { loud = it; p.loudMode = it }
+            ToggleRow("Sound effects (sync blips & chime)", sfx) { sfx = it; p.soundFx = it }
             Spacer(Modifier.height(8.dp))
             Text("Speech speed", fontSize = 13.sp, color = AppColors.TextSub)
             Slider(value = rate, onValueChange = { rate = it }, onValueChangeFinished = { p.speechRate = rate }, valueRange = 0.6f..1.4f)
