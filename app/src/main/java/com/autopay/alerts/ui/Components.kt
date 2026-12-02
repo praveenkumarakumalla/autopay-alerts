@@ -53,8 +53,39 @@ fun categoryIcon(category: String): ImageVector = when (category) {
 
 /** Glossy 3D bubble logo: brand-colour sphere, specular highlight, soft coloured glow + category bubble. */
 @Composable
-fun BrandAvatar(name: String, color: Long, category: String, size: Dp = 44.dp) {
+fun BrandAvatar(
+    name: String,
+    color: Long,
+    category: String,
+    size: Dp = 54.dp,
+    iconKey: String? = name,
+    badgeKey: String? = null,
+) {
     val c = Color(color)
+    val real = rememberAppIcon(iconKey)
+    val badgeIcon = rememberAppIcon(badgeKey)
+    if (real != null) {
+        // Real app logo from the installed app, in a glowing white bubble
+        Box(Modifier.size(size + 2.dp)) {
+            Box(
+                Modifier
+                    .size(size)
+                    .shadow(size * 0.18f, CircleShape, ambientColor = c, spotColor = c)
+                    .clip(CircleShape)
+                    .background(Color.White)
+                    .border(2.dp, Brush.linearGradient(listOf(c.copy(alpha = 0.6f), Color.White, c.copy(alpha = 0.35f))), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                androidx.compose.foundation.Image(
+                    bitmap = real, contentDescription = name,
+                    modifier = Modifier.fillMaxSize().padding(3.dp).clip(CircleShape),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                )
+            }
+            if (badgeIcon != null && badgeKey != iconKey) MiniAppBadge(badgeIcon, size, Modifier.align(Alignment.BottomEnd))
+        }
+        return
+    }
     val light = androidx.compose.ui.graphics.lerp(c, Color.White, 0.45f)
     val dark = androidx.compose.ui.graphics.lerp(c, Color.Black, 0.28f)
     Box(Modifier.size(size + 2.dp)) {
@@ -97,7 +128,9 @@ fun BrandAvatar(name: String, color: Long, category: String, size: Dp = 44.dp) {
                 ),
             )
         }
-        Box(
+        if (badgeIcon != null) {
+            MiniAppBadge(badgeIcon, size, Modifier.align(Alignment.BottomEnd))
+        } else Box(
             Modifier
                 .size(size * 0.44f)
                 .align(Alignment.BottomEnd)
@@ -110,6 +143,43 @@ fun BrandAvatar(name: String, color: Long, category: String, size: Dp = 44.dp) {
             Icon(categoryIcon(category), null, tint = c, modifier = Modifier.size(size * 0.26f))
         }
     }
+}
+
+@Composable
+private fun MiniAppBadge(icon: androidx.compose.ui.graphics.ImageBitmap, size: Dp, modifier: Modifier) {
+    Box(
+        modifier
+            .size(size * 0.46f)
+            .shadow(3.dp, CircleShape)
+            .clip(CircleShape)
+            .background(Color.White)
+            .padding(1.5.dp),
+    ) {
+        androidx.compose.foundation.Image(
+            bitmap = icon, contentDescription = null,
+            modifier = Modifier.fillMaxSize().clip(CircleShape),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+        )
+    }
+}
+
+/** Bank logo: real bank app icon if installed, else glossy bubble. */
+@Composable
+fun BankLogo(code: String, color: Long, size: Dp = 48.dp) {
+    val real = rememberAppIcon(code)
+    if (real != null) {
+        Box(
+            Modifier.size(size)
+                .shadow(size * 0.18f, CircleShape, ambientColor = Color(color), spotColor = Color(color))
+                .clip(CircleShape).background(Color.White).padding(2.dp),
+        ) {
+            androidx.compose.foundation.Image(
+                bitmap = real, contentDescription = code,
+                modifier = Modifier.fillMaxSize().clip(CircleShape),
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            )
+        }
+    } else BubbleIcon(Icons.Filled.AccountBalance, Color(color), size)
 }
 
 /** Glossy bubble used for bank icons. */
@@ -211,12 +281,12 @@ fun TxnRow(t: Txn, onClick: () -> Unit) {
             .padding(vertical = 8.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BrandAvatar(t.merchant.name, t.merchant.color, t.merchant.category)
+        BrandAvatar(t.merchant.name, t.merchant.color, t.merchant.category, badgeKey = t.viaApp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 if (isCredit) (t.counterparty ?: t.merchant.name) else t.merchant.name,
-                fontWeight = FontWeight.Bold, fontSize = 15.sp, color = AppColors.TextMain,
+                fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = AppColors.TextMain,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(3.dp))

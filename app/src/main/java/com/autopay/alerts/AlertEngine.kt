@@ -96,16 +96,44 @@ object AlertEngine {
             .filterNot { prefs.wasAnnounced(slot, it.key) }
         if (due.isEmpty()) return
 
-        val title = if (due.size == 1) "Auto-debit coming up: ${due[0].merchant.name}" else "${due.size} auto-debits coming up"
-        val text = due.joinToString("\n") { u ->
-            val d = DateParser.daysBetween(now, u.dueDate)
-            "${u.merchant.name} · ${money(u.amount)} · " + when (d) { 0L -> "today"; 1L -> "tomorrow"; else -> "in $d days" } + " (${u.bankShort})"
-        }
-        Notifier.show(ctx, Notifier.CH_REMINDER, 7001, title, text)
-
+        notifyUpcoming(ctx, due)
         if (prefs.voiceEnabled && prefs.voiceReminder) {
             VoiceAnnouncer.speak(ctx) { lang -> due.map { Phrases.upcoming(lang, it.merchant.name, it.amount, it.dueDate) } }
         }
+        prefs.markAnnounced(slot, due.map { it.key })
+    }
+
+    /** One notification per upcoming auto-debit, with the real app logo when installed. */
+    fun notifyUpcoming(ctx: Context, items: List<com.autopay.alerts.data.UpcomingDebit>) {
+        val now = System.currentTimeMillis()
+        items.forEach { u ->
+            val d = DateParser.daysBetween(now, u.dueDate)
+            val whenTxt = when (d) { 0L -> "TODAY"; 1L -> "TOMORROW"; else -> "in $d days" }
+            val icon = try {
+                com.autopay.alerts.ui.AppIcons.loadBitmap(ctx, u.merchant.name)
+            } catch (_: Exception) { null }
+            Notifier.show(
+                ctx, Notifier.CH_REMINDER, 30000 + (u.key.hashCode() and 0x3fff),
+                "⏰ ${u.merchant.name} · ${money(u.amount)} auto-debit $whenTxt",
+                "${money(u.amount)} will be debited from your ${u.bankName} account on ${com.autopay.alerts.ui.Fmt.dayShort(u.dueDate)}. " +
+                    "Keep enough balance to avoid bounce charges.",
+                u.merchant.color.toInt(), icon,
+            )
+        }
+    }
+
+    /**
+     * Called after every scan (app open / refresh): makes sure the "1 day before" notification
+     * is shown even if the phone missed the 9 AM alarm. Once per day per debit, no voice.
+     */
+    fun notifyDueSoonOnce(ctx: Context, upcoming: List<com.autopay.alerts.data.UpcomingDebit>) {
+        val prefs = Prefs(ctx)
+        val slot = LocalDate.now().toString() + "#n"
+        val now = System.currentTimeMillis()
+        val due = upcoming.filter { DateParser.daysBetween(now, it.dueDate) in 0L..1L }
+            .filterNot { prefs.wasAnnounced(slot, it.key) }
+        if (due.isEmpty()) return
+        notifyUpcoming(ctx, due)
         prefs.markAnnounced(slot, due.map { it.key })
     }
 

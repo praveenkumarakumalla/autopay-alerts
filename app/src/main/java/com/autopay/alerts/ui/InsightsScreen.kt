@@ -45,7 +45,7 @@ fun InsightsScreen(r: ScanResult, onTxn: (Txn) -> Unit) {
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 112.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 124.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
@@ -221,7 +221,7 @@ fun InsightsScreen(r: ScanResult, onTxn: (Txn) -> Unit) {
 @Composable
 private fun BarLine(name: String, color: Long, category: String, sub: String, sum: Double, fraction: Float, barColor: Color) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        BrandAvatar(name, color, category, 38.dp)
+        BrandAvatar(name, color, category, 46.dp)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

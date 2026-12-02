@@ -81,6 +81,22 @@ fun SettingsScreen(vm: MainViewModel) {
                 IconButton(onClick = { hour = (hour + 1).coerceAtMost(13); p.reminderHour = hour; ReminderScheduler.scheduleNext(ctx) }) { Icon(Icons.Filled.Add, "Later") }
             }
             ToggleRow("Evening reminder at 19:00", evening) { evening = it; p.eveningReminder = it; ReminderScheduler.scheduleNext(ctx) }
+            Text(
+                "You get a notification for every auto-debit 1 day before (and on the day), with voice at these times.",
+                fontSize = 12.sp, color = AppColors.TextSub,
+            )
+            Spacer(Modifier.height(6.dp))
+            OutlinedButton(onClick = {
+                val sample = com.autopay.alerts.data.UpcomingDebit(
+                    key = "test_netflix", merchant = com.autopay.alerts.data.Merchant("netflix", "Netflix", 0xFFE50914, "Entertainment"),
+                    amount = 499.0, dueDate = System.currentTimeMillis() + 86_400_000L,
+                    bankName = "HDFC Bank", bankShort = "HDFC", bankColor = 0xFF004C8F,
+                    source = "Test", createdAt = System.currentTimeMillis(), smsBody = null,
+                )
+                com.autopay.alerts.AlertEngine.notifyUpcoming(ctx, listOf(sample))
+            }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Filled.NotificationsActive, null); Spacer(Modifier.width(8.dp)); Text("Send test reminder notification")
+            }
         }
         SectionCard("Background & battery") {
             Text("Allow these so voice alerts work even when the app is closed.", fontSize = 12.sp, color = AppColors.TextSub)

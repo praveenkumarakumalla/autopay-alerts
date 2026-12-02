@@ -29,7 +29,7 @@ fun SafetyScreen(r: ScanResult, vm: MainViewModel) {
     val med = r.fraud.count { it.level == "MEDIUM" }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 112.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 124.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {

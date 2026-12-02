@@ -14,6 +14,10 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.pulltorefresh.PullToRefreshContainer
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +35,7 @@ import java.time.ZoneId
 
 fun monthOf(ms: Long): YearMonth = YearMonth.from(java.time.Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()))
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     r: ScanResult,
@@ -54,9 +59,17 @@ fun HomeScreen(
     val highFraud = r.fraud.count { it.level != "LOW" }
     val bankCounts = remember(r) { r.txns.groupingBy { it.bank.code }.eachCount() }
 
+    val pull = rememberPullToRefreshState()
+    if (pull.isRefreshing) {
+        LaunchedEffect(Unit) { vm.refresh(showScanner = false) }
+    }
+    LaunchedEffect(vm.state.loading) {
+        if (!vm.state.loading && pull.isRefreshing) pull.endRefresh()
+    }
+    Box(Modifier.fillMaxSize().nestedScroll(pull.nestedScrollConnection)) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 112.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 124.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
@@ -137,11 +150,11 @@ fun HomeScreen(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(r.banks) { b ->
                         Column(
-                            Modifier.padding(vertical = 8.dp).width(112.dp)
+                            Modifier.padding(vertical = 8.dp).width(120.dp)
                                 .shadow(8.dp, RoundedCornerShape(22.dp), ambientColor = Color(b.color).copy(alpha = 0.4f), spotColor = Color(b.color).copy(alpha = 0.5f))
                                 .clip(RoundedCornerShape(22.dp)).background(Color.White).clickable { onOpenBank(b.code) }.padding(12.dp),
                         ) {
-                            BubbleIcon(Icons.Filled.AccountBalance, Color(b.color), 42.dp)
+                            BankLogo(b.code, b.color, 50.dp)
                             Spacer(Modifier.height(8.dp))
                             Text(b.short, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
                             Text("${bankCounts[b.code] ?: 0} txns", fontSize = 12.sp, color = AppColors.TextSub)
@@ -161,7 +174,15 @@ fun HomeScreen(
         }
         item { Spacer(Modifier.height(8.dp)) }
     }
+    PullToRefreshContainer(
+        state = pull,
+        modifier = Modifier.align(Alignment.TopCenter),
+        containerColor = Color.White,
+        contentColor = AppColors.Brand,
+    )
+    }
 }
+
 
 @Composable
 private fun HeroStat(label: String, value: String, modifier: Modifier) {

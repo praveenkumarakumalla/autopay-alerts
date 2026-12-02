@@ -22,6 +22,8 @@ data class UiState(
     val loading: Boolean = false,
     val result: ScanResult? = null,
     val speaking: Boolean = false,
+    /** true = full-screen scanning animation; false = quiet pull-to-refresh */
+    val showScanner: Boolean = true,
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -35,9 +37,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val ctx get() = getApplication<Application>()
 
-    fun refresh() {
+    fun refresh(showScanner: Boolean = true) {
         if (state.loading) return
-        state = state.copy(loading = true)
+        state = state.copy(loading = true, showScanner = showScanner || state.result == null)
         progress = com.autopay.alerts.data.ScanProgress()
         viewModelScope.launch {
             val started = System.currentTimeMillis()
@@ -47,12 +49,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         viewModelScope.launch(Dispatchers.Main) { progress = p }
                         // keep the scan visible like a live animation
                         try { Thread.sleep(6) } catch (_: InterruptedException) {}
-                    }).also { Prefs(ctx).saveUpcoming(it.upcoming) }
+                    }).also {
+                        Prefs(ctx).saveUpcoming(it.upcoming)
+                        try { AlertEngine.notifyDueSoonOnce(ctx, it.upcoming) } catch (_: Exception) {}
+                    }
                 } catch (e: Exception) {
                     ScanResult.EMPTY
                 }
             }
-            val minShow = 3_500L - (System.currentTimeMillis() - started)
+            val minShow = (if (state.showScanner) 3_500L else 600L) - (System.currentTimeMillis() - started)
             if (minShow > 0) kotlinx.coroutines.delay(minShow)
             progress = null
             state = state.copy(loading = false, result = r)

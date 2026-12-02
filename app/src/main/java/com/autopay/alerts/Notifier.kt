@@ -36,7 +36,7 @@ object Notifier {
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     @SuppressLint("MissingPermission")
-    fun show(ctx: Context, channel: String, id: Int, title: String, text: String, color: Int = 0xFF5B3DF5.toInt()) {
+    fun show(ctx: Context, channel: String, id: Int, title: String, text: String, color: Int = 0xFF5B3DF5.toInt(), largeIcon: android.graphics.Bitmap? = null) {
         if (!canNotify(ctx)) return
         val open = Intent(ctx, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP }
         val pi = PendingIntent.getActivity(ctx, id, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -47,6 +47,9 @@ object Notifier {
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setAutoCancel(true)
+            .apply { if (largeIcon != null) setLargeIcon(largeIcon) }
+            .setCategory(if (channel == CH_REMINDER) NotificationCompat.CATEGORY_REMINDER else NotificationCompat.CATEGORY_MESSAGE)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(pi)
             .setPriority(if (channel == CH_MONEY) NotificationCompat.PRIORITY_DEFAULT else NotificationCompat.PRIORITY_HIGH)
             .build()

@@ -79,7 +79,7 @@ fun AppRoot(vm: MainViewModel) {
             if (vm.state.result == null) vm.refresh()
             try { ReminderScheduler.scheduleNext(ctx) } catch (_: Throwable) {}
         }
-        if (vm.state.loading || vm.state.result == null) ScanningView(vm.progress) else MainScaffold(vm)
+        if (vm.state.result == null || (vm.state.loading && vm.state.showScanner)) ScanningView(vm.progress) else MainScaffold(vm)
     }
 }
 
@@ -168,7 +168,7 @@ private fun MainScaffold(vm: MainViewModel) {
                 .navigationBarsPadding()
                 .padding(horizontal = 14.dp, vertical = 10.dp)
                 .fillMaxWidth()
-                .height(66.dp)
+                .height(72.dp)
                 .shadow(18.dp, RoundedCornerShape(33.dp), ambientColor = AppColors.Glow.copy(alpha = 0.4f), spotColor = AppColors.Glow.copy(alpha = 0.5f))
                 .clip(RoundedCornerShape(33.dp))
                 .background(Color.White.copy(alpha = 0.97f))
@@ -241,13 +241,13 @@ private fun HeaderBubble(icon: ImageVector, desc: String, onClick: () -> Unit) {
     Box(
         Modifier
             .padding(horizontal = 3.dp)
-            .size(38.dp)
+            .size(42.dp)
             .clip(CircleShape)
             .background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.38f), Color.White.copy(alpha = 0.14f))))
             .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape)
             .clickable { onClick() },
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, desc, tint = Color.White, modifier = Modifier.size(20.dp)) }
+    ) { Icon(icon, desc, tint = Color.White, modifier = Modifier.size(23.dp)) }
 }
 
 @Composable
@@ -264,7 +264,7 @@ private fun NavBubble(icon: ImageVector, label: String, selected: Boolean, badge
         Box(contentAlignment = Alignment.TopEnd) {
             Box(
                 Modifier
-                    .size(width = 46.dp, height = 32.dp)
+                    .size(width = 52.dp, height = 34.dp)
                     .scale(scale)
                     .then(
                         if (selected) Modifier
@@ -275,7 +275,7 @@ private fun NavBubble(icon: ImageVector, label: String, selected: Boolean, badge
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(icon, label, tint = if (selected) Color.White else AppColors.TextSub, modifier = Modifier.size(22.dp))
+                Icon(icon, label, tint = if (selected) Color.White else AppColors.TextSub, modifier = Modifier.size(25.dp))
             }
             if (badge > 0) {
                 Box(

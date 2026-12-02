@@ -65,7 +65,13 @@ private fun Typography.bolder(): Typography {
 
 private val appTypography = Typography().bolder()
 
+/** All text in the app is 10% larger than the phone's setting (respects the user's own font size too). */
 @Composable
 fun AutoPayTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = scheme, typography = appTypography, content = content)
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, (d.fontScale * 1.1f).coerceAtMost(1.6f))
+    ) {
+        MaterialTheme(colorScheme = scheme, typography = appTypography, content = content)
+    }
 }
