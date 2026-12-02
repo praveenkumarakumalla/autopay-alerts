@@ -1,11 +1,16 @@
 package com.autopay.alerts.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,16 +18,26 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -31,6 +46,9 @@ import androidx.compose.ui.unit.sp
 import com.autopay.alerts.data.Txn
 import com.autopay.alerts.data.TxnType
 import com.autopay.alerts.data.UpcomingDebit
+
+/** iOS app-icon "squircle". */
+val Squircle: Shape = RoundedCornerShape(percent = 24)
 
 fun categoryIcon(category: String): ImageVector = when (category) {
     "Entertainment" -> Icons.Filled.Movie
@@ -51,158 +69,83 @@ fun categoryIcon(category: String): ImageVector = when (category) {
     else -> Icons.Filled.Payments
 }
 
-/** Glossy 3D bubble logo: brand-colour sphere, specular highlight, soft coloured glow + category bubble. */
+/** iOS-style press feedback: gentle scale-down + light haptic. */
+@Composable
+fun Modifier.iosPress(onClick: () -> Unit): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val sc by animateFloatAsState(if (pressed) 0.97f else 1f, spring(dampingRatio = 0.6f, stiffness = 900f), label = "press")
+    val haptic = LocalHapticFeedback.current
+    return this
+        .scale(sc)
+        .clickable(interactionSource = interaction, indication = null) {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        }
+}
+
+/** App logo in iOS squircle: real installed-app icon, else flat gradient squircle with initials. */
 @Composable
 fun BrandAvatar(
     name: String,
     color: Long,
     category: String,
-    size: Dp = 54.dp,
+    size: Dp = 50.dp,
     iconKey: String? = name,
     badgeKey: String? = null,
 ) {
     val c = Color(color)
     val real = rememberAppIcon(iconKey)
     val badgeIcon = rememberAppIcon(badgeKey)
-    if (real != null) {
-        // Real app logo from the installed app, in a glowing white bubble
-        Box(Modifier.size(size + 2.dp)) {
-            Box(
-                Modifier
-                    .size(size)
-                    .shadow(size * 0.18f, CircleShape, ambientColor = c, spotColor = c)
-                    .clip(CircleShape)
-                    .background(Color.White)
-                    .border(2.dp, Brush.linearGradient(listOf(c.copy(alpha = 0.6f), Color.White, c.copy(alpha = 0.35f))), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                androidx.compose.foundation.Image(
-                    bitmap = real, contentDescription = name,
-                    modifier = Modifier.fillMaxSize().padding(3.dp).clip(CircleShape),
-                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                )
-            }
-            if (badgeIcon != null && badgeKey != iconKey) MiniAppBadge(badgeIcon, size, Modifier.align(Alignment.BottomEnd))
-        }
-        return
-    }
-    val light = androidx.compose.ui.graphics.lerp(c, Color.White, 0.45f)
-    val dark = androidx.compose.ui.graphics.lerp(c, Color.Black, 0.28f)
-    Box(Modifier.size(size + 2.dp)) {
+    Box(Modifier.size(size + 3.dp)) {
         Box(
             Modifier
                 .size(size)
-                .shadow(elevation = size * 0.16f, shape = CircleShape, ambientColor = c, spotColor = c)
-                .clip(CircleShape)
-                .drawBehind {
-                    val r = this.size.minDimension / 2f
-                    drawCircle(
-                        Brush.radialGradient(
-                            listOf(light, c, dark),
-                            center = Offset(this.size.width * 0.32f, this.size.height * 0.28f),
-                            radius = r * 1.6f,
-                        )
-                    )
-                    // glossy top highlight
-                    drawOval(
-                        Brush.verticalGradient(
-                            listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0f)),
-                            startY = this.size.height * 0.06f, endY = this.size.height * 0.5f,
-                        ),
-                        topLeft = Offset(this.size.width * 0.18f, this.size.height * 0.06f),
-                        size = Size(this.size.width * 0.64f, this.size.height * 0.42f),
-                    )
-                    // small sparkle
-                    drawCircle(Color.White.copy(alpha = 0.7f), radius = r * 0.09f, center = Offset(this.size.width * 0.3f, this.size.height * 0.24f))
-                }
-                .border(1.5.dp, Color.White.copy(alpha = 0.55f), CircleShape),
+                .shadow(2.dp, Squircle)
+                .clip(Squircle)
+                .then(
+                    if (real != null) Modifier.background(Color.White)
+                    else Modifier.background(Brush.verticalGradient(listOf(lerp(c, Color.White, 0.22f), c)))
+                )
+                .border(0.5.dp, Color.Black.copy(alpha = 0.08f), Squircle),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                Fmt.initials(name),
-                color = Color.White,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = (size.value * 0.36f).sp,
-                style = androidx.compose.ui.text.TextStyle(
-                    shadow = androidx.compose.ui.graphics.Shadow(dark.copy(alpha = 0.6f), Offset(0f, 2f), 4f)
-                ),
-            )
+            if (real != null) {
+                Image(real, name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            } else if (category == "Transfer" || category == "Other") {
+                Text(Fmt.initials(name), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = (size.value * 0.36f).sp)
+            } else {
+                Icon(categoryIcon(category), null, tint = Color.White, modifier = Modifier.size(size * 0.52f))
+            }
         }
-        if (badgeIcon != null) {
-            MiniAppBadge(badgeIcon, size, Modifier.align(Alignment.BottomEnd))
-        } else Box(
-            Modifier
-                .size(size * 0.44f)
-                .align(Alignment.BottomEnd)
-                .shadow(3.dp, CircleShape)
-                .clip(CircleShape)
-                .background(Brush.radialGradient(listOf(Color.White, Color(0xFFF1EEFF))))
-                .border(1.dp, c.copy(alpha = 0.35f), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(categoryIcon(category), null, tint = c, modifier = Modifier.size(size * 0.26f))
+        if (badgeIcon != null && badgeKey != iconKey) {
+            Box(
+                Modifier.align(Alignment.BottomEnd).size(size * 0.44f)
+                    .clip(RoundedCornerShape(percent = 26)).background(Color.White).padding(1.5.dp)
+                    .clip(RoundedCornerShape(percent = 26)),
+            ) { Image(badgeIcon, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         }
     }
 }
 
-@Composable
-private fun MiniAppBadge(icon: androidx.compose.ui.graphics.ImageBitmap, size: Dp, modifier: Modifier) {
-    Box(
-        modifier
-            .size(size * 0.46f)
-            .shadow(3.dp, CircleShape)
-            .clip(CircleShape)
-            .background(Color.White)
-            .padding(1.5.dp),
-    ) {
-        androidx.compose.foundation.Image(
-            bitmap = icon, contentDescription = null,
-            modifier = Modifier.fillMaxSize().clip(CircleShape),
-            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-        )
-    }
-}
-
-/** Bank logo: real bank app icon if installed, else glossy bubble. */
+/** Bank logo: real bank app icon (squircle) if installed, else coloured squircle. */
 @Composable
 fun BankLogo(code: String, color: Long, size: Dp = 48.dp) {
     val real = rememberAppIcon(code)
     if (real != null) {
-        Box(
-            Modifier.size(size)
-                .shadow(size * 0.18f, CircleShape, ambientColor = Color(color), spotColor = Color(color))
-                .clip(CircleShape).background(Color.White).padding(2.dp),
-        ) {
-            androidx.compose.foundation.Image(
-                bitmap = real, contentDescription = code,
-                modifier = Modifier.fillMaxSize().clip(CircleShape),
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-            )
+        Box(Modifier.size(size).shadow(2.dp, Squircle).clip(Squircle).background(Color.White)) {
+            Image(real, code, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
     } else BubbleIcon(Icons.Filled.AccountBalance, Color(color), size)
 }
 
-/** Glossy bubble used for bank icons. */
+/** iOS Settings-style icon: white glyph on a coloured squircle. */
 @Composable
 fun BubbleIcon(icon: ImageVector, color: Color, size: Dp = 40.dp) {
-    val light = androidx.compose.ui.graphics.lerp(color, Color.White, 0.45f)
-    val dark = androidx.compose.ui.graphics.lerp(color, Color.Black, 0.25f)
     Box(
-        Modifier
-            .size(size)
-            .shadow(size * 0.18f, CircleShape, ambientColor = color, spotColor = color)
-            .clip(CircleShape)
-            .drawBehind {
-                drawCircle(Brush.radialGradient(listOf(light, color, dark), center = Offset(this.size.width * 0.3f, this.size.height * 0.28f), radius = this.size.minDimension * 0.8f))
-                drawOval(
-                    Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.5f), Color.Transparent), startY = 0f, endY = this.size.height * 0.5f),
-                    topLeft = Offset(this.size.width * 0.18f, this.size.height * 0.05f),
-                    size = Size(this.size.width * 0.64f, this.size.height * 0.4f),
-                )
-            }
-            .border(1.5.dp, Color.White.copy(alpha = 0.55f), CircleShape),
+        Modifier.size(size).clip(Squircle).background(Brush.verticalGradient(listOf(lerp(color, Color.White, 0.18f), color))),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(size * 0.5f)) }
+    ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(size * 0.56f)) }
 }
 
 @Composable
@@ -210,11 +153,11 @@ fun BankBadge(short: String, color: Long) {
     Text(
         short,
         color = Color(color),
-        fontSize = 10.sp,
-        fontWeight = FontWeight.Bold,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.ExtraBold,
         modifier = Modifier
             .clip(RoundedCornerShape(6.dp))
-            .background(Color(color).copy(alpha = 0.12f))
+            .background(Color(color).copy(alpha = 0.10f))
             .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
@@ -224,15 +167,13 @@ fun Pill(text: String, fg: Color, bg: Color, modifier: Modifier = Modifier) {
     Text(
         text,
         color = fg,
-        fontSize = 11.sp,
+        fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
-        modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(bg)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+        modifier = modifier.clip(RoundedCornerShape(50)).background(bg).padding(horizontal = 9.dp, vertical = 3.dp),
     )
 }
 
+/** iOS inset-grouped section: bold header outside, white rounded card inside. */
 @Composable
 fun SectionCard(
     title: String,
@@ -241,82 +182,58 @@ fun SectionCard(
     onAction: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Box(
-        modifier
-            .fillMaxWidth()
-            .shadow(14.dp, RoundedCornerShape(26.dp), ambientColor = AppColors.Glow.copy(alpha = 0.25f), spotColor = AppColors.Glow.copy(alpha = 0.35f))
-            .clip(RoundedCornerShape(26.dp))
-            .background(Color.White)
-            .border(1.dp, Brush.linearGradient(listOf(Color(0xFFE4DCFF), Color.White, Color(0xFFFBE0F0))), RoundedCornerShape(26.dp)),
-    ) {
-        Column(Modifier.padding(18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(width = 4.dp, height = 18.dp).clip(RoundedCornerShape(50)).background(AppColors.navBrush))
-                Spacer(Modifier.width(8.dp))
-                Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = AppColors.TextMain, modifier = Modifier.weight(1f))
-                if (action != null && onAction != null) {
-                    Text(
-                        action,
-                        color = AppColors.Brand,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onAction() }.padding(6.dp),
-                    )
-                }
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 2.dp, bottom = 8.dp), verticalAlignment = Alignment.Bottom) {
+            Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, letterSpacing = (-0.3).sp, color = AppColors.TextMain, modifier = Modifier.weight(1f))
+            if (action != null && onAction != null) {
+                Text(
+                    action, color = AppColors.Blue, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onAction() }.padding(horizontal = 6.dp, vertical = 2.dp),
+                )
             }
-            Spacer(Modifier.height(10.dp))
-            content()
         }
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(AppColors.Card).padding(horizontal = 16.dp, vertical = 12.dp),
+            content = content,
+        )
     }
+}
+
+/** Hairline separator inset from the leading icon, like iOS lists. */
+@Composable
+fun Separator(inset: Dp = 62.dp) {
+    HorizontalDivider(Modifier.padding(start = inset), thickness = 0.6.dp, color = AppColors.Line)
 }
 
 @Composable
 fun TxnRow(t: Txn, onClick: () -> Unit) {
     val isCredit = t.type == TxnType.CREDIT
     Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable { onClick() }
-            .padding(vertical = 8.dp, horizontal = 4.dp),
+        Modifier.fillMaxWidth().iosPress(onClick).padding(vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BrandAvatar(t.merchant.name, t.merchant.color, t.merchant.category, badgeKey = t.viaApp)
+        BrandAvatar(t.merchant.name, t.merchant.color, t.merchant.category, 46.dp, badgeKey = t.viaApp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 if (isCredit) (t.counterparty ?: t.merchant.name) else t.merchant.name,
-                fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = AppColors.TextMain,
+                fontWeight = FontWeight.Bold, fontSize = 16.sp, color = AppColors.TextMain,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(3.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                BankBadge(t.bank.short, t.bank.color)
-                t.account?.let {
-                    Spacer(Modifier.width(4.dp))
-                    Text(it, fontSize = 11.sp, color = AppColors.TextSub)
-                }
-                if (t.isAutoPay) {
-                    Spacer(Modifier.width(4.dp))
-                    Pill("AutoPay", AppColors.Brand, Color(0xFFEDE9FF))
-                } else t.viaApp?.let {
-                    Spacer(Modifier.width(4.dp))
-                    Text("· $it", fontSize = 11.sp, color = AppColors.TextSub, maxLines = 1)
-                }
-            }
             Spacer(Modifier.height(2.dp))
-            Text(Fmt.dateTime(t.date), fontSize = 11.sp, color = AppColors.TextSub)
+            Text(
+                listOfNotNull(t.bank.short + (t.account?.let { " ••" + it.takeLast(4) } ?: ""), if (t.isAutoPay) "AutoPay" else t.viaApp, Fmt.dateTime(t.date))
+                    .joinToString(" · "),
+                fontSize = 13.sp, color = AppColors.TextSub, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
         }
         Spacer(Modifier.width(8.dp))
-        Column(horizontalAlignment = Alignment.End) {
-            Text(
-                (if (isCredit) "+ " else "− ") + Fmt.money(t.amount),
-                color = if (isCredit) AppColors.Credit else AppColors.Debit,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
-            )
-            Text(t.mode, fontSize = 11.sp, color = AppColors.TextSub)
-        }
+        Text(
+            (if (isCredit) "+" else "−") + Fmt.money(t.amount),
+            color = if (isCredit) AppColors.Credit else AppColors.TextMain,
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp,
+        )
     }
 }
 
@@ -325,86 +242,105 @@ fun UpcomingRow(u: UpcomingDebit, onSpeak: () -> Unit) {
     val days = com.autopay.alerts.data.DateParser.daysBetween(System.currentTimeMillis(), u.dueDate)
     val (fg, bg) = when {
         days <= 1 -> AppColors.Debit to AppColors.DebitBg
-        days <= 3 -> Color(0xFFB45309) to AppColors.WarnBg
-        else -> AppColors.Brand to Color(0xFFEDE9FF)
+        days <= 3 -> AppColors.Warn to AppColors.WarnBg
+        else -> AppColors.Blue to Color(0xFFE5F1FF)
     }
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BrandAvatar(u.merchant.name, u.merchant.color, u.merchant.category)
+    Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        BrandAvatar(u.merchant.name, u.merchant.color, u.merchant.category, 46.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(u.merchant.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(3.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                BankBadge(u.bankShort, u.bankColor)
-                Spacer(Modifier.width(6.dp))
-                Text(Fmt.dayShort(u.dueDate), fontSize = 12.sp, color = AppColors.TextSub)
-            }
-            Text(u.source, fontSize = 11.sp, color = AppColors.TextSub)
+            Text(u.merchant.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(2.dp))
+            Text("${u.bankShort} · ${Fmt.dayShort(u.dueDate)}", fontSize = 13.sp, color = AppColors.TextSub, maxLines = 1)
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text(Fmt.money(u.amount), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = AppColors.TextMain)
-            Spacer(Modifier.height(4.dp))
+            Text(Fmt.money(u.amount), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Spacer(Modifier.height(3.dp))
             Pill(Fmt.dueLabel(u.dueDate), fg, bg)
         }
-        IconButton(onClick = onSpeak) {
-            Icon(Icons.Filled.VolumeUp, "Speak", tint = AppColors.Brand)
-        }
+        IconButton(onClick = onSpeak) { Icon(Icons.Filled.VolumeUp, "Speak", tint = AppColors.Blue) }
     }
 }
 
+/** iOS widget-style tile: white rounded card, coloured icon squircle, big number. */
 @Composable
 fun StatTile(label: String, value: String, brush: Brush, icon: ImageVector, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .shadow(10.dp, RoundedCornerShape(22.dp), ambientColor = AppColors.Glow.copy(alpha = 0.3f), spotColor = AppColors.Glow.copy(alpha = 0.4f))
-            .clip(RoundedCornerShape(22.dp))
-            .background(brush)
-            .drawBehind {
-                drawCircle(Color.White.copy(alpha = 0.14f), radius = this.size.height * 0.7f, center = Offset(this.size.width * 1.0f, 0f))
-                drawCircle(Color.White.copy(alpha = 0.10f), radius = this.size.height * 0.35f, center = Offset(this.size.width * 0.15f, this.size.height * 1.05f))
-            }
-            .padding(14.dp),
-    ) {
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(26.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.25f)),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(16.dp)) }
-                Spacer(Modifier.width(8.dp))
-                Text(label, color = Color.White.copy(alpha = 0.92f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(value, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, maxLines = 1)
+    Column(modifier.clip(RoundedCornerShape(18.dp)).background(Color.White).padding(14.dp)) {
+        Box(Modifier.size(30.dp).clip(Squircle).background(brush), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp))
         }
+        Spacer(Modifier.height(10.dp))
+        Text(value, color = AppColors.TextMain, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, maxLines = 1, letterSpacing = (-0.4).sp)
+        Text(label, color = AppColors.TextSub, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
 @Composable
-fun ProgressBar(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 8.dp) {
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(height)
-            .clip(RoundedCornerShape(50))
-            .background(color.copy(alpha = 0.13f)),
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth(fraction.coerceIn(0.02f, 1f))
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(50))
-                .background(color),
-        )
+fun ProgressBar(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 6.dp) {
+    Box(modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(50)).background(AppColors.Fill)) {
+        Box(Modifier.fillMaxWidth(fraction.coerceIn(0.02f, 1f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(color))
     }
 }
 
 @Composable
 fun EmptyNote(text: String) {
-    Text(text, color = AppColors.TextSub, fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
+    Text(text, color = AppColors.TextSub, fontSize = 15.sp, modifier = Modifier.padding(vertical = 8.dp))
+}
+
+/** iOS UISwitch look: green track, white knob with shadow, spring animation. */
+@Composable
+fun IOSSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    val track by animateColorAsState(if (checked) AppColors.Credit else Color(0xFFE9E9EA), label = "track")
+    val offset by animateDpAsState(if (checked) 20.dp else 0.dp, spring(dampingRatio = 0.7f, stiffness = 700f), label = "knob")
+    Box(
+        Modifier.size(width = 51.dp, height = 31.dp).clip(RoundedCornerShape(50)).background(track)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onCheckedChange(!checked)
+            }
+            .padding(2.dp),
+    ) {
+        Box(Modifier.offset(x = offset).size(27.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color.White))
+    }
+}
+
+/** iOS segmented control. */
+@Composable
+fun SegmentedControl(items: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    Row(modifier.clip(RoundedCornerShape(10.dp)).background(AppColors.Fill).padding(2.dp)) {
+        items.forEachIndexed { i, label ->
+            val sel = i == selected
+            Box(
+                Modifier.weight(1f).height(32.dp)
+                    .then(if (sel) Modifier.shadow(2.dp, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)).background(Color.White) else Modifier)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSelect(i)
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, fontSize = 14.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.SemiBold, color = AppColors.TextMain, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** iOS grouped-list row with coloured icon squircle and chevron (Settings style). */
+@Composable
+fun SettingsRow(icon: ImageVector, iconColor: Color, title: String, subtitle: String? = null, trailing: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.iosPress(onClick) else Modifier).padding(vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BubbleIcon(icon, iconColor, 30.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            if (subtitle != null) Text(subtitle, fontSize = 13.sp, color = AppColors.TextSub)
+        }
+        if (trailing != null) trailing()
+        else if (onClick != null) Icon(Icons.Filled.ChevronRight, null, tint = AppColors.Tertiary)
+    }
 }
 
 /** Donut chart: slices = (color, value). */

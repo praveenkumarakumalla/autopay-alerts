@@ -39,28 +39,20 @@ fun BanksScreen(r: ScanResult, selected: String?, onSelect: (String?) -> Unit, o
     val lastBal = list.firstOrNull { it.balance != null }
 
     Column(Modifier.fillMaxSize()) {
-        ScrollableTabRow(
-            selectedTabIndex = selIndex,
-            edgePadding = 12.dp,
-            containerColor = Color.White,
-            contentColor = accent,
+        // iOS-style capsule filter chips with bank logos
+        androidx.compose.foundation.lazy.LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Tab(selected = selIndex == 0, onClick = { onSelect(null) }, text = { Text("All (${r.txns.size})", fontWeight = FontWeight.Bold) })
-            banks.forEachIndexed { i, b ->
-                val count = r.txns.count { it.bank.code == b.code }
-                Tab(
-                    selected = selIndex == i + 1,
-                    onClick = { onSelect(b.code) },
-                    selectedContentColor = Color(b.color),
-                    unselectedContentColor = AppColors.TextSub,
-                    text = { Text("${b.short} ($count)", fontWeight = FontWeight.Bold) },
-                )
+            item { BankChip("All", r.txns.size, null, null, selIndex == 0) { onSelect(null) } }
+            items(banks, key = { it.code }) { b ->
+                BankChip(b.short, r.txns.count { it.bank.code == b.code }, b.code, b.color, selected == b.code) { onSelect(b.code) }
             }
         }
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 124.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
                 Box(
@@ -104,10 +96,29 @@ fun BanksScreen(r: ScanResult, selected: String?, onSelect: (String?) -> Unit, o
             }
             if (list.isEmpty()) item { EmptyNote("No transactions for this bank.") }
             items(list.take(400), key = { it.id }) { t ->
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).padding(horizontal = 8.dp)) {
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White).padding(horizontal = 14.dp)) {
                     TxnRow(t) { onTxn(t) }
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun BankChip(label: String, count: Int, code: String?, color: Long?, selected: Boolean, onClick: () -> Unit) {
+    val bg = if (selected) AppColors.TextMain else Color.White
+    val fg = if (selected) Color.White else AppColors.TextMain
+    Row(
+        Modifier.height(40.dp).clip(RoundedCornerShape(50)).background(bg).iosPress(onClick).padding(start = if (code != null) 5.dp else 14.dp, end = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (code != null && color != null) {
+            BankLogo(code, color, 30.dp)
+            Spacer(Modifier.width(7.dp))
+        }
+        Text(label, color = fg, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Spacer(Modifier.width(5.dp))
+        Text("$count", color = if (selected) Color.White.copy(alpha = 0.7f) else AppColors.TextSub, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
     }
 }

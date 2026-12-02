@@ -25,8 +25,8 @@ fun AutoPayScreen(r: ScanResult, vm: MainViewModel, onTxn: (Txn) -> Unit) {
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 124.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -39,7 +39,7 @@ fun AutoPayScreen(r: ScanResult, vm: MainViewModel, onTxn: (Txn) -> Unit) {
                 if (week.isEmpty()) EmptyNote("Nothing due this week.")
                 week.forEach { UpcomingRow(it) { vm.speakUpcoming(it) } }
                 Spacer(Modifier.height(6.dp))
-                Button(onClick = { vm.speakAllUpcoming(week) }, modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = { vm.speakAllUpcoming(week) }, modifier = Modifier.fillMaxWidth().height(50.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) {
                     Icon(Icons.Filled.RecordVoiceOver, null)
                     Spacer(Modifier.width(8.dp))
                     Text("Speak reminders now")
@@ -61,7 +61,7 @@ fun AutoPayScreen(r: ScanResult, vm: MainViewModel, onTxn: (Txn) -> Unit) {
             SectionCard("AutoPay history") {
                 if (history.isEmpty()) EmptyNote("No auto-debit / mandate payments found in SMS.")
                 history.take(60).forEachIndexed { i, t ->
-                    if (i > 0) HorizontalDivider(color = AppColors.Line)
+                    if (i > 0) Separator()
                     TxnRow(t) { onTxn(t) }
                 }
             }

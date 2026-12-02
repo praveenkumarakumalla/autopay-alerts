@@ -121,7 +121,7 @@ fun PermissionScreen(onContinue: () -> Unit) {
                             fontSize = 13.sp, color = Color(0xFF78350F),
                         )
                         Spacer(Modifier.height(10.dp))
-                        Button(onClick = { openAppSettings() }, modifier = Modifier.fillMaxWidth()) {
+                        Button(onClick = { openAppSettings() }, modifier = Modifier.fillMaxWidth().height(50.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) {
                             Icon(Icons.Filled.Settings, null)
                             Spacer(Modifier.width(8.dp))
                             Text("Open App Settings")

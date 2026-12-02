@@ -69,8 +69,8 @@ fun HomeScreen(
     Box(Modifier.fillMaxSize().nestedScroll(pull.nestedScrollConnection)) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 124.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         item {
             // Scan summary hero card
@@ -136,7 +136,7 @@ fun HomeScreen(
                 week.forEach { u -> UpcomingRow(u) { vm.speakUpcoming(u) } }
                 if (week.isNotEmpty()) {
                     Spacer(Modifier.height(6.dp))
-                    FilledTonalButton(onClick = { vm.speakAllUpcoming(week) }, modifier = Modifier.fillMaxWidth()) {
+                    FilledTonalButton(onClick = { vm.speakAllUpcoming(week) }, modifier = Modifier.fillMaxWidth().height(50.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) {
                         Icon(Icons.Filled.RecordVoiceOver, null)
                         Spacer(Modifier.width(8.dp))
                         Text("Read this week's auto-debits aloud")
@@ -167,7 +167,7 @@ fun HomeScreen(
             SectionCard("Last 10 transactions", action = "Insights", onAction = onSeeInsights) {
                 if (r.txns.isEmpty()) EmptyNote("No bank transactions found in your SMS yet.")
                 r.txns.take(10).forEachIndexed { i, t ->
-                    if (i > 0) HorizontalDivider(color = AppColors.Line)
+                    if (i > 0) Separator()
                     TxnRow(t) { onTxn(t) }
                 }
             }

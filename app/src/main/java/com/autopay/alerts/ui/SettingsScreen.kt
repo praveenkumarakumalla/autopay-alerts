@@ -41,7 +41,7 @@ fun SettingsScreen(vm: MainViewModel) {
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         SectionCard("Voice alerts") {
             ToggleRow("Voice alerts (loud speaker)", voice) { voice = it; p.voiceEnabled = it }
@@ -53,7 +53,7 @@ fun SettingsScreen(vm: MainViewModel) {
             Spacer(Modifier.height(8.dp))
             Text("Speech speed", fontSize = 13.sp, color = AppColors.TextSub)
             Slider(value = rate, onValueChange = { rate = it }, onValueChangeFinished = { p.speechRate = rate }, valueRange = 0.6f..1.4f)
-            Button(onClick = { vm.testVoice() }, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = { vm.testVoice() }, modifier = Modifier.fillMaxWidth().height(50.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) {
                 Icon(Icons.Filled.VolumeUp, null); Spacer(Modifier.width(8.dp)); Text("Test voice")
             }
         }
@@ -101,9 +101,9 @@ fun SettingsScreen(vm: MainViewModel) {
         SectionCard("Background & battery") {
             Text("Allow these so voice alerts work even when the app is closed.", fontSize = 12.sp, color = AppColors.TextSub)
             Spacer(Modifier.height(6.dp))
-            OutlinedButton(onClick = { openBatterySettings(ctx) }, modifier = Modifier.fillMaxWidth()) { Text("Battery: don't optimise this app") }
+            OutlinedButton(onClick = { openBatterySettings(ctx) }, modifier = Modifier.fillMaxWidth().height(50.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) { Text("Battery: don't optimise this app") }
             if (Build.VERSION.SDK_INT >= 31) {
-                OutlinedButton(onClick = { openExactAlarm(ctx) }, modifier = Modifier.fillMaxWidth()) { Text("Allow alarms & reminders") }
+                OutlinedButton(onClick = { openExactAlarm(ctx) }, modifier = Modifier.fillMaxWidth().height(50.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) { Text("Allow alarms & reminders") }
             }
             OutlinedButton(onClick = {
                 val i = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -118,7 +118,7 @@ fun SettingsScreen(vm: MainViewModel) {
                 fontSize = 12.sp, color = AppColors.TextSub,
             )
         }
-        Spacer(Modifier.height(100.dp))
+        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -126,7 +126,7 @@ fun SettingsScreen(vm: MainViewModel) {
 private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, modifier = Modifier.weight(1f), fontSize = 14.sp)
-        Switch(checked = checked, onCheckedChange = onChange)
+        IOSSwitch(checked, onChange)
     }
 }
 
