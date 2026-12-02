@@ -112,6 +112,9 @@ fun SettingsScreen(vm: MainViewModel) {
                 try { ctx.startActivity(i) } catch (_: Exception) {}
             }, modifier = Modifier.fillMaxWidth()) { Text("App permissions") }
         }
+        SectionCard("Data") {
+            SettingsRow(Icons.Filled.Refresh, AppColors.Blue, "Rescan all messages", "Runs the full scan again", onClick = { vm.refresh() })
+        }
         SectionCard("About") {
             Text("AutoPay Alerts " + BuildConfigInfo.versionName(ctx), fontWeight = FontWeight.Bold)
             Text(

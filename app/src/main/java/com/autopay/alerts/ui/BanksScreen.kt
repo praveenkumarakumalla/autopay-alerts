@@ -103,31 +103,27 @@ fun BanksScreen(r: ScanResult, selected: String?, onSelect: (String?) -> Unit, o
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
-                Box(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
-                        .background(Brush.linearGradient(listOf(accent, accent.copy(alpha = 0.7f))))
-                        .padding(18.dp),
-                ) {
-                    Column {
-                        Text(bank?.name ?: "All banks & wallets", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Text("${list.size} transactions scanned", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
-                        Spacer(Modifier.height(12.dp))
-                        Row {
-                            Column(Modifier.weight(1f)) {
-                                Text("In this month", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
-                                Text("+ " + Fmt.money(inM), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-                            }
-                            Column(Modifier.weight(1f)) {
-                                Text("Out this month", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
-                                Text("− " + Fmt.money(outM), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-                            }
-                        }
-                        if (lastBal != null && bank != null) {
-                            Spacer(Modifier.height(8.dp))
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White).padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (bank != null) BankLogo(bank.code, bank.color, 44.dp) else BubbleIcon(androidx.compose.material.icons.Icons.Filled.AccountBalance, AppColors.Blue, 44.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(bank?.name ?: "All banks & wallets", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
                             Text(
-                                "Last known balance: " + Fmt.money(lastBal.balance ?: 0.0) + " (" + Fmt.date(lastBal.date) + ")",
-                                color = Color.White.copy(alpha = 0.92f), fontSize = 12.sp,
+                                "${list.size} transactions" + if (lastBal != null && bank != null) " · bal " + Fmt.money(lastBal.balance ?: 0.0) else "",
+                                color = AppColors.TextSub, fontSize = 13.sp,
                             )
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Row {
+                        Column(Modifier.weight(1f)) {
+                            Text("In this month", color = AppColors.TextSub, fontSize = 12.sp)
+                            Text("+" + Fmt.money(inM), color = AppColors.Credit, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text("Out this month", color = AppColors.TextSub, fontSize = 12.sp)
+                            Text("−" + Fmt.money(outM), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
                         }
                     }
                 }

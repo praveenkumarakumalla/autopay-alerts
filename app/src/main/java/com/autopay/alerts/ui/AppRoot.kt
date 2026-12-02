@@ -117,20 +117,12 @@ private fun MainScaffold(vm: MainViewModel) {
                     Privacy.hidden = !Privacy.hidden
                     com.autopay.alerts.data.MoneyPrefs(ctx).hideAmounts = Privacy.hidden
                 }
-                NavIcon(Icons.Filled.Speed, "Credit score") { tab = 6 }
-                NavIcon(Icons.Filled.Refresh, "Rescan") { if (!st.loading) vm.refresh() }
                 NavIcon(Icons.Filled.Settings, "Settings") { tab = 5 }
             }
             AnimatedContent(targetState = titles[tab], transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) }, label = "title") { t ->
                 Text(t, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp, color = AppColors.TextMain)
             }
-            st.result?.let {
-                Text(
-                    if (st.loading) "Updating…" else "Updated " + Fmt.dateTime(it.scannedAt),
-                    color = AppColors.TextSub, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                )
-            }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(6.dp))
         }
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
