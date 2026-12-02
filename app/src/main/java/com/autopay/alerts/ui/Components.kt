@@ -184,7 +184,7 @@ fun SectionCard(
 ) {
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 2.dp, bottom = 8.dp), verticalAlignment = Alignment.Bottom) {
-            Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, letterSpacing = (-0.3).sp, color = AppColors.TextMain, modifier = Modifier.weight(1f))
+            Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, letterSpacing = (-0.3).sp, color = AppColors.TextMain, modifier = Modifier.weight(1f))
             if (action != null && onAction != null) {
                 Text(
                     action, color = AppColors.Blue, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
@@ -217,7 +217,7 @@ fun TxnRow(t: Txn, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(
                 if (isCredit) (t.counterparty ?: t.merchant.name) else t.merchant.name,
-                fontWeight = FontWeight.Bold, fontSize = 16.sp, color = AppColors.TextMain,
+                fontWeight = FontWeight.Bold, fontSize = 15.sp, color = AppColors.TextMain,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(2.dp))

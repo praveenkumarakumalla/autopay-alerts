@@ -6,6 +6,13 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+
+/** Privacy mode: when on, every amount on screen shows as ₹••••. */
+object Privacy {
+    var hidden by androidx.compose.runtime.mutableStateOf(false)
+}
 
 object Fmt {
     private val inr: NumberFormat = NumberFormat.getNumberInstance(Locale("en", "IN")).apply {
@@ -16,9 +23,9 @@ object Fmt {
     private val d = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH)
     private val dShort = DateTimeFormatter.ofPattern("EEE, dd MMM", Locale.ENGLISH)
 
-    fun money(v: Double): String = "₹" + inr.format(v)
+    fun money(v: Double): String = if (Privacy.hidden) "₹••••" else "₹" + inr.format(v)
 
-    fun moneyShort(v: Double): String = when {
+    fun moneyShort(v: Double): String = if (Privacy.hidden) "₹••••" else when {
         v >= 10_000_000 -> "₹" + String.format(Locale.US, "%.1fCr", v / 10_000_000)
         v >= 100_000 -> "₹" + String.format(Locale.US, "%.1fL", v / 100_000)
         v >= 10_000 -> "₹" + String.format(Locale.US, "%.1fK", v / 1_000)

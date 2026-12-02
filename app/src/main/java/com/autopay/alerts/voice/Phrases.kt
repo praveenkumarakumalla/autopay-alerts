@@ -88,6 +88,37 @@ object Phrases {
         }
     }
 
+    fun lowBalance(lang: String, bank: String, bal: Double): String {
+        val b = n(lang, bank); val am = a(lang, bal)
+        return when (lang) {
+            "te" -> "జాగ్రత్త. మీ $b ఖాతాలో బ్యాలెన్స్ $am మాత్రమే ఉంది."
+            "hi" -> "सावधान। आपके $b खाते में सिर्फ़ $am बचे हैं।"
+            else -> "Heads up. Your $b account balance is low, only $am left."
+        }
+    }
+
+    fun largeSpend(lang: String, amt: Double, merchant: String): String {
+        val m = n(lang, merchant); val am = a(lang, amt)
+        return when (lang) {
+            "te" -> "పెద్ద మొత్తం ఖర్చు. $m కి $am డెబిట్ అయ్యాయి. ఇది మీరు చేసిందేనా చెక్ చేసుకోండి."
+            "hi" -> "बड़ा खर्च। $m के लिए $am डेबिट हुए हैं। कृपया जाँच लें कि यह आपने किया है।"
+            else -> "Large spend alert. $am debited for $m. Please check this was you."
+        }
+    }
+
+    fun budget(lang: String, label: String, pct: Int, spent: Double, budget: Double): String {
+        val sp = a(lang, spent); val bu = a(lang, budget)
+        val isTotal = label == "Total"
+        return when (lang) {
+            "te" -> (if (isTotal) "ఈ నెల బడ్జెట్" else "$label బడ్జెట్") +
+                (if (pct >= 100) " దాటిపోయింది. " else " లో $pct శాతం ఖర్చైంది. ") + "ఇప్పటివరకు $sp, బడ్జెట్ $bu."
+            "hi" -> (if (isTotal) "इस महीने का बजट" else "$label बजट") +
+                (if (pct >= 100) " पार हो गया है। " else " का $pct प्रतिशत खर्च हो गया है। ") + "अब तक $sp, बजट $bu."
+            else -> (if (isTotal) "Monthly budget" else "$label budget") +
+                (if (pct >= 100) " exceeded. " else " is $pct percent used. ") + "You have spent $sp of $bu."
+        }
+    }
+
     fun test(lang: String): String = when (lang) {
         "te" -> "నమస్కారం. ఆటో పే అలర్ట్స్ వాయిస్ పని చేస్తోంది. నెట్‌ఫ్లిక్స్, 499 రూపాయలు, రేపు ఆటో డెబిట్ అవుతాయి."
         "hi" -> "नमस्ते। ऑटो पे अलर्ट्स की आवाज़ काम कर रही है। नेटफ्लिक्स, 499 रुपये, कल ऑटो डेबिट होंगे।"

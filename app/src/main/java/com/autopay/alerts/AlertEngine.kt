@@ -63,6 +63,31 @@ object AlertEngine {
             }
         }
 
+        // ---- Low balance / large spend / budget alerts ----
+        val mp = com.autopay.alerts.data.MoneyPrefs(ctx)
+        parsed.filterIsInstance<Parsed.Transaction>().map { it.txn }.forEach { t ->
+            val bal = t.balance
+            if (mp.lowBalanceAlert && bal != null && t.mode != "Credit Card" && bal < mp.lowBalance) {
+                Notifier.show(
+                    ctx, Notifier.CH_MONEY, 60000 + (t.bank.code.hashCode() and 0xfff),
+                    "⚠ Low balance · ${t.bank.short}" + (t.account?.let { " ••" + it.takeLast(4) } ?: ""),
+                    "Only ${money(bal)} left. Upcoming auto-debits may bounce.", 0xFFFF9500.toInt(),
+                )
+                if (prefs.voiceReminder) lines += { lang -> Phrases.lowBalance(lang, t.bank.short, bal) }
+            }
+            if (mp.largeSpendAlert && t.type == TxnType.DEBIT && t.amount >= mp.largeSpend) {
+                Notifier.show(
+                    ctx, Notifier.CH_FRAUD, 61000 + (time % 1000).toInt(),
+                    "Large spend: ${money(t.amount)} · ${t.merchant.name}",
+                    "From ${t.bank.name}" + (t.account?.let { " $it" } ?: "") + ". If this wasn't you, call your bank now.", 0xFFFF3B30.toInt(),
+                )
+                if (prefs.voiceDebit) lines += { lang -> Phrases.largeSpend(lang, t.amount, t.merchant.name) }
+            }
+        }
+        if (parsed.any { it is Parsed.Transaction && it.txn.type == TxnType.DEBIT }) {
+            try { checkBudgets(ctx, mp, prefs, lines) } catch (e: Exception) { Log.w("AlertEngine", "budget", e) }
+        }
+
         val fraud = FraudDetector.analyze(time, sender, body, time)
         if (fraud != null && fraud.level != "LOW") {
             Notifier.show(
@@ -76,6 +101,27 @@ object AlertEngine {
 
         if (prefs.voiceEnabled && lines.isNotEmpty()) {
             VoiceAnnouncer.speak(ctx) { lang -> lines.map { it(lang) } }
+        }
+    }
+
+    /** Sends 80% / 100% budget alerts once per month per budget. */
+    private fun checkBudgets(ctx: Context, mp: com.autopay.alerts.data.MoneyPrefs, prefs: Prefs, lines: MutableList<(String) -> String>) {
+        if (mp.monthlyBudget <= 0 && mp.categoryBudgets().isEmpty()) return
+        val r = SmsRepository.scan(ctx, days = 35, includeFraud = false)
+        val month = java.time.YearMonth.now().toString()
+        com.autopay.alerts.data.MoneyCalc.budgets(r.txns, mp).forEach { b ->
+            val pct = (b.fraction * 100).toInt()
+            val level = when { pct >= 100 -> 100; pct >= 80 -> 80; else -> return@forEach }
+            val key = "$month|${b.label}|$level"
+            if (mp.budgetAlertSent(key)) return@forEach
+            mp.markBudgetAlert(key)
+            Notifier.show(
+                ctx, Notifier.CH_REMINDER, 62000 + (b.label.hashCode() and 0xfff),
+                (if (b.label == "Total") "Monthly budget" else "${b.label} budget") + if (level >= 100) " exceeded" else " $pct% used",
+                "Spent ${money(b.spent)} of ${money(b.budget)} this month.",
+                if (level >= 100) 0xFFFF3B30.toInt() else 0xFFFF9500.toInt(),
+            )
+            if (prefs.voiceReminder) lines += { lang -> Phrases.budget(lang, b.label, pct, b.spent, b.budget) }
         }
     }
 

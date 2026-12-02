@@ -46,7 +46,12 @@ fun HomeScreen(
     onSeeSafety: () -> Unit,
     onSeeInsights: () -> Unit,
     onSeeCredit: () -> Unit,
+    onSeeBudget: () -> Unit = {},
 ) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val mp = remember { com.autopay.alerts.data.MoneyPrefs(ctx) }
+    val budgets = remember(r) { com.autopay.alerts.data.MoneyCalc.budgets(r.txns, mp) }
+    val balances = remember(r) { com.autopay.alerts.data.MoneyCalc.balances(r.txns) }
     val thisMonth = remember(r) { YearMonth.now() }
     val monthTx = remember(r) { r.txns.filter { monthOf(it.date) == thisMonth } }
     val credit = monthTx.filter { it.type == TxnType.CREDIT }.sumOf { it.amount }
@@ -96,6 +101,52 @@ fun HomeScreen(
                 StatTile("Received", Fmt.moneyShort(credit), AppColors.creditBrush, Icons.Filled.CallReceived, Modifier.weight(1f))
                 StatTile("Spent", Fmt.moneyShort(debit), AppColors.debitBrush, Icons.Filled.CallMade, Modifier.weight(1f))
                 StatTile("AutoPay", Fmt.moneyShort(autoDebit), AppColors.upcomingBrush, Icons.Filled.EventRepeat, Modifier.weight(1f))
+            }
+        }
+        item {
+            val total = budgets.firstOrNull { it.label == "Total" }
+            SectionCard("Budget", action = if (total == null) "Set" else "Edit", onAction = onSeeBudget) {
+                if (total == null) {
+                    Row(Modifier.fillMaxWidth().iosPress(onSeeBudget), verticalAlignment = Alignment.CenterVertically) {
+                        BubbleIcon(Icons.Filled.Savings, AppColors.Credit, 36.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Text("Set a monthly budget and get alerts before you overspend.", fontSize = 14.sp, color = AppColors.TextSub, modifier = Modifier.weight(1f))
+                    }
+                } else {
+                    BudgetRow(total, big = true, onClick = onSeeBudget)
+                    budgets.filter { it.label != "Total" }.sortedByDescending { it.fraction }.take(3).forEach { b ->
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(b.label, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(96.dp))
+                            ProgressBar(b.fraction, budgetColor(b.fraction), Modifier.weight(1f))
+                            Text("  ${(b.fraction * 100).toInt()}%", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = budgetColor(b.fraction))
+                        }
+                    }
+                }
+            }
+        }
+        if (balances.isNotEmpty()) item {
+            SectionCard("Account balances") {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(Fmt.money(balances.sumOf { it.balance }), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp)
+                    Text("  total", fontSize = 14.sp, color = AppColors.TextSub, modifier = Modifier.padding(bottom = 4.dp))
+                }
+                Spacer(Modifier.height(6.dp))
+                balances.take(6).forEachIndexed { i, b ->
+                    if (i > 0) Separator(56.dp)
+                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        BankLogo(b.bank.code, b.bank.color, 40.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(b.bank.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
+                            Text((b.account?.let { "••" + it.takeLast(4) + " · " } ?: "") + "as of " + Fmt.dayShort(b.date), fontSize = 12.sp, color = AppColors.TextSub)
+                        }
+                        Text(
+                            Fmt.money(b.balance), fontWeight = FontWeight.Bold, fontSize = 15.sp,
+                            color = if (b.balance < mp.lowBalance) AppColors.Debit else AppColors.TextMain,
+                        )
+                    }
+                }
+                Text("From the last SMS of each account. Actual balance may differ.", fontSize = 11.sp, color = AppColors.Tertiary)
             }
         }
         item {

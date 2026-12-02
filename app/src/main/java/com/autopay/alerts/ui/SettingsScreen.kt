@@ -57,6 +57,7 @@ fun SettingsScreen(vm: MainViewModel) {
                 Icon(Icons.Filled.VolumeUp, null); Spacer(Modifier.width(8.dp)); Text("Test voice")
             }
         }
+        SecurityCard()
         VoiceEngineCard(vm, lang)
         SectionCard("Voice language") {
             listOf("en" to "English", "te" to "తెలుగు (Telugu)", "hi" to "हिन्दी (Hindi)").forEach { (code, label) ->
@@ -264,6 +265,38 @@ private fun VoiceEngineCard(vm: MainViewModel, lang: String) {
                 }
             },
             containerColor = Color.White,
+        )
+    }
+}
+
+
+@Composable
+private fun SecurityCard() {
+    val ctx = LocalContext.current
+    val mp = remember { com.autopay.alerts.data.MoneyPrefs(ctx) }
+    var lock by remember { mutableStateOf(mp.appLock) }
+    var hide by remember { mutableStateOf(Privacy.hidden) }
+    val canLock = remember { com.autopay.alerts.AppLock.available(ctx) }
+    SectionCard("Privacy & security") {
+        SettingsRow(
+            Icons.Filled.Fingerprint, AppColors.Debit, "App lock",
+            if (canLock) "Fingerprint, face or screen lock" else "Set a screen lock on your phone first",
+            trailing = {
+                IOSSwitch(lock) { on ->
+                    if (!canLock) return@IOSSwitch
+                    val act = ctx as? androidx.fragment.app.FragmentActivity
+                    if (act != null) {
+                        com.autopay.alerts.AppLock.prompt(act, if (on) "Turn on app lock" else "Turn off app lock") { ok ->
+                            if (ok) { lock = on; mp.appLock = on }
+                        }
+                    }
+                }
+            },
+        )
+        Separator(44.dp)
+        SettingsRow(
+            Icons.Filled.VisibilityOff, AppColors.Indigo, "Hide amounts", "Show ₹•••• everywhere (tap 👁 on top to toggle)",
+            trailing = { IOSSwitch(hide) { hide = it; Privacy.hidden = it; mp.hideAmounts = it } },
         )
     }
 }

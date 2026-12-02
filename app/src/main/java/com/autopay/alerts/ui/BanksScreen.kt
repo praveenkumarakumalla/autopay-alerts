@@ -8,6 +8,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,7 +27,20 @@ import java.time.YearMonth
 fun BanksScreen(r: ScanResult, selected: String?, onSelect: (String?) -> Unit, onTxn: (Txn) -> Unit) {
     val banks = r.banks
     val selIndex = if (selected == null) 0 else (banks.indexOfFirst { it.code == selected } + 1).coerceAtLeast(0)
-    val list = remember(r, selected) { if (selected == null) r.txns else r.txns.filter { it.bank.code == selected } }
+    var query by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    var flow by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) } // 0 all, 1 in, 2 out
+    val bankList = remember(r, selected) { if (selected == null) r.txns else r.txns.filter { it.bank.code == selected } }
+    val list = remember(bankList, query, flow) {
+        val q = query.trim().lowercase()
+        bankList.filter { t ->
+            (flow == 0 || (flow == 1 && t.type == TxnType.CREDIT) || (flow == 2 && t.type == TxnType.DEBIT)) &&
+                (q.isEmpty() || t.merchant.name.lowercase().contains(q) || (t.counterparty?.lowercase()?.contains(q) == true) ||
+                    t.merchant.category.lowercase().contains(q) || t.bank.name.lowercase().contains(q) ||
+                    (t.viaApp?.lowercase()?.contains(q) == true) || Fmt.money(t.amount).replace(",", "").contains(q.replace(",", "")) ||
+                    t.amount.toLong().toString() == q)
+        }
+    }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val bank = banks.firstOrNull { it.code == selected }
     val accent = bank?.let { Color(it.color) } ?: AppColors.Brand
     val month = YearMonth.now()
@@ -49,6 +64,38 @@ fun BanksScreen(r: ScanResult, selected: String?, onSelect: (String?) -> Unit, o
                 BankChip(b.short, r.txns.count { it.bank.code == b.code }, b.code, b.color, selected == b.code) { onSelect(b.code) }
             }
         }
+        // iOS search field + segmented control + export
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp)).background(AppColors.Fill).padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(androidx.compose.material.icons.Icons.Filled.Search, null, tint = AppColors.TextSub, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(6.dp))
+                Box(Modifier.weight(1f)) {
+                    if (query.isEmpty()) Text("Search name, app, amount", color = AppColors.TextSub, fontSize = 15.sp)
+                    androidx.compose.foundation.text.BasicTextField(
+                        value = query, onValueChange = { query = it }, singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 15.sp, fontFamily = Inter, fontWeight = FontWeight.SemiBold, color = AppColors.TextMain),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (query.isNotEmpty()) {
+                    Icon(
+                        androidx.compose.material.icons.Icons.Filled.Cancel, "Clear", tint = AppColors.Tertiary,
+                        modifier = Modifier.size(18.dp).clip(RoundedCornerShape(50)).iosPress { query = "" },
+                    )
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            Box(
+                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AppColors.Fill).iosPress {
+                    try { com.autopay.alerts.Exporter.shareCsv(ctx, list) } catch (_: Exception) {}
+                },
+                contentAlignment = Alignment.Center,
+            ) { Icon(androidx.compose.material.icons.Icons.Filled.IosShare, "Export", tint = AppColors.Blue, modifier = Modifier.size(20.dp)) }
+        }
+        SegmentedControl(listOf("All", "Money in", "Money out"), flow, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) { flow = it }
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 28.dp),

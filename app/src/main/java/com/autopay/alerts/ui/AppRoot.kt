@@ -93,9 +93,10 @@ private fun MainScaffold(vm: MainViewModel) {
     var selectedBank by rememberSaveable { mutableStateOf<String?>(null) }
     var detail by remember { mutableStateOf<Txn?>(null) }
     val st = vm.state
-    val titles = listOf("Summary", "Banks", "Insights", "AutoPay", "Fraud Shield", "Settings", "Credit Score")
+    val titles = listOf("Summary", "Banks", "Insights", "AutoPay", "Fraud Shield", "Settings", "Credit Score", "Budget & Alerts")
     val fraudCount = st.result?.fraud?.size ?: 0
     val haptic = LocalHapticFeedback.current
+    val ctx = LocalContext.current
 
     Column(Modifier.fillMaxSize().background(AppColors.Bg)) {
         // ---- iOS large-title navigation bar ----
@@ -112,12 +113,16 @@ private fun MainScaffold(vm: MainViewModel) {
                 }
                 Spacer(Modifier.weight(1f))
                 if (st.loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = AppColors.TextSub)
+                NavIcon(if (Privacy.hidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, "Hide amounts") {
+                    Privacy.hidden = !Privacy.hidden
+                    com.autopay.alerts.data.MoneyPrefs(ctx).hideAmounts = Privacy.hidden
+                }
                 NavIcon(Icons.Filled.Speed, "Credit score") { tab = 6 }
                 NavIcon(Icons.Filled.Refresh, "Rescan") { if (!st.loading) vm.refresh() }
                 NavIcon(Icons.Filled.Settings, "Settings") { tab = 5 }
             }
             AnimatedContent(targetState = titles[tab], transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) }, label = "title") { t ->
-                Text(t, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp, color = AppColors.TextMain)
+                Text(t, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp, color = AppColors.TextMain)
             }
             st.result?.let {
                 Text(
@@ -142,12 +147,14 @@ private fun MainScaffold(vm: MainViewModel) {
                                 onSeeSafety = { tab = 4 },
                                 onSeeInsights = { tab = 2 },
                                 onSeeCredit = { tab = 6 },
+                                onSeeBudget = { tab = 7 },
                             )
                             1 -> BanksScreen(r, selectedBank, onSelect = { selectedBank = it }, onTxn = { detail = it })
                             2 -> InsightsScreen(r, onTxn = { detail = it })
                             3 -> AutoPayScreen(r, vm, onTxn = { detail = it })
                             4 -> SafetyScreen(r, vm)
                             6 -> CreditScreen(r)
+                            7 -> BudgetScreen(r)
                             else -> SettingsScreen(vm)
                         }
                     }

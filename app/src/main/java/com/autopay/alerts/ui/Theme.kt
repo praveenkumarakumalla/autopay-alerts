@@ -92,19 +92,19 @@ private val appTypography = Typography(
     titleLarge = s(20, FontWeight.Bold, -0.2),
     titleMedium = s(17, FontWeight.Bold, -0.2),
     titleSmall = s(15, FontWeight.Bold),
-    bodyLarge = s(16, FontWeight.SemiBold, -0.2),
-    bodyMedium = s(15, FontWeight.SemiBold, -0.1),
-    bodySmall = s(13, FontWeight.SemiBold),
+    bodyLarge = s(15, FontWeight.SemiBold, -0.2),
+    bodyMedium = s(14, FontWeight.SemiBold, -0.1),
+    bodySmall = s(12, FontWeight.SemiBold),
     labelLarge = s(16, FontWeight.Bold, -0.2),
     labelMedium = s(13, FontWeight.Bold),
     labelSmall = s(11, FontWeight.Bold),
 )
 
-/** All text 10% larger than the phone's setting (respects the user's own font size too). */
+/** Follows the phone's own font size setting (capped so layouts never break). */
 @Composable
 fun AutoPayTheme(content: @Composable () -> Unit) {
     val d = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(d.density, (d.fontScale * 1.1f).coerceAtMost(1.6f))) {
+    CompositionLocalProvider(LocalDensity provides Density(d.density, d.fontScale.coerceAtMost(1.4f))) {
         MaterialTheme(colorScheme = scheme, typography = appTypography, content = content)
     }
 }

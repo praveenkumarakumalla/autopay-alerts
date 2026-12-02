@@ -52,6 +52,36 @@ fun AutoPayScreen(r: ScanResult, vm: MainViewModel, onTxn: (Txn) -> Unit) {
             }
         }
         item {
+            val subs = remember(r) { com.autopay.alerts.data.MoneyCalc.subscriptions(r.txns) }
+            SectionCard("Subscriptions") {
+                if (subs.isEmpty()) EmptyNote("No active subscriptions found in the last 3 months.")
+                else {
+                    val monthly = subs.sumOf { it.monthly }
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+                        Text(Fmt.money(monthly), fontSize = 26.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
+                        Text("  / month", fontSize = 14.sp, color = AppColors.TextSub, modifier = Modifier.padding(bottom = 4.dp))
+                    }
+                    Text("That's ${Fmt.money(monthly * 12)} a year. Cancel the ones you don't use.", fontSize = 13.sp, color = AppColors.TextSub)
+                    Spacer(Modifier.height(6.dp))
+                    subs.forEachIndexed { i, sub ->
+                        if (i > 0) Separator(58.dp)
+                        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            BrandAvatar(sub.merchant.name, sub.merchant.color, sub.merchant.category, 42.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(sub.merchant.name, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
+                                Text("${sub.bankShort} · last paid ${Fmt.dayShort(sub.lastDate)}", fontSize = 12.sp, color = AppColors.TextSub)
+                            }
+                            Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                                Text(Fmt.money(sub.monthly), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 15.sp)
+                                Text(Fmt.money(sub.monthly * 12) + "/yr", fontSize = 12.sp, color = AppColors.TextSub)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        item {
             SectionCard("Later") {
                 if (later.isEmpty()) EmptyNote("No other auto-debits detected yet.")
                 later.forEach { UpcomingRow(it) { vm.speakUpcoming(it) } }
