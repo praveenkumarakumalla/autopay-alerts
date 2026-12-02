@@ -74,6 +74,13 @@ class Prefs(context: Context) {
     fun phoneVoice(lang: String): String? = sp.getString("phone_voice_$lang", null)
     fun setPhoneVoice(lang: String, name: String?) = sp.edit().putString("phone_voice_$lang", name).apply()
 
+    /** User's own name(s) as banks print them — transfers to these names are self-transfers. */
+    var myNames: String
+        get() = sp.getString("my_names", "") ?: ""
+        set(v) = sp.edit().putString("my_names", v).apply()
+
+    fun myNameList(): List<String> = myNames.split(',', '\n').map { it.trim() }.filter { it.length >= 3 }
+
     fun dismissedFraud(): Set<Long> =
         (sp.getStringSet("dismissed_fraud", emptySet()) ?: emptySet()).mapNotNull { it.toLongOrNull() }.toSet()
 

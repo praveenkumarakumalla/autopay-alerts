@@ -37,9 +37,9 @@ private val categoryColors = mapOf(
 fun InsightsScreen(r: ScanResult, onTxn: (Txn) -> Unit) {
     var month by remember { mutableStateOf(YearMonth.now()) }
     val oldest = remember(r) { r.txns.minOfOrNull { it.date }?.let { monthOf(it) } ?: YearMonth.now() }
-    val mTx = remember(r, month) { r.txns.filter { monthOf(it.date) == month } }
-    val credits = remember(mTx) { mTx.filter { it.type == TxnType.CREDIT } }
-    val debits = remember(mTx) { mTx.filter { it.type == TxnType.DEBIT } }
+    val mTx = remember(r, month) { r.txns.filter { monthOf(it.date) == month && !it.selfTransfer } }
+    val credits = remember(mTx) { mTx.filter { it.isIncome } }
+    val debits = remember(mTx) { mTx.filter { it.isSpend } }
     val inSum = remember(mTx) { credits.sumOf { it.amount } }
     val outSum = remember(mTx) { debits.sumOf { it.amount } }
 
@@ -76,7 +76,7 @@ fun InsightsScreen(r: ScanResult, onTxn: (Txn) -> Unit) {
                 val c = FloatArray(days); val d = FloatArray(days)
                 mTx.forEach {
                     val day = java.time.Instant.ofEpochMilli(it.date).atZone(java.time.ZoneId.systemDefault()).dayOfMonth - 1
-                    if (it.type == TxnType.CREDIT) c[day] += it.amount.toFloat() else d[day] += it.amount.toFloat()
+                    if (it.isIncome) c[day] += it.amount.toFloat() else d[day] += it.amount.toFloat()
                 }
                 PairBars(c.toList(), d.toList(), (1..days).map { if (it == 1 || it % 5 == 0) "$it" else "" })
                 Spacer(Modifier.height(8.dp))
@@ -147,11 +147,11 @@ fun InsightsScreen(r: ScanResult, onTxn: (Txn) -> Unit) {
             SectionCard("By bank") {
                 val byBank = remember(mTx) { mTx.groupBy { it.bank.code }.values.sortedByDescending { l -> l.sumOf { it.amount } } }
                 if (byBank.isEmpty()) EmptyNote("No transactions this month.")
-                val max = byBank.maxOfOrNull { l -> maxOf(l.filter { it.type == TxnType.CREDIT }.sumOf { it.amount }, l.filter { it.type == TxnType.DEBIT }.sumOf { it.amount }) } ?: 1.0
+                val max = byBank.maxOfOrNull { l -> maxOf(l.filter { it.isIncome }.sumOf { it.amount }, l.filter { it.isSpend }.sumOf { it.amount }) } ?: 1.0
                 byBank.forEach { l ->
                     val b = l.first().bank
-                    val ci = l.filter { it.type == TxnType.CREDIT }.sumOf { it.amount }
-                    val de = l.filter { it.type == TxnType.DEBIT }.sumOf { it.amount }
+                    val ci = l.filter { it.isIncome }.sumOf { it.amount }
+                    val de = l.filter { it.isSpend }.sumOf { it.amount }
                     Column(Modifier.padding(vertical = 6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             BankBadge(b.short, b.color)
@@ -182,9 +182,9 @@ fun InsightsScreen(r: ScanResult, onTxn: (Txn) -> Unit) {
                         Icon(Icons.Filled.CreditCard, null, tint = Color(l.first().bank.color), modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(acc, modifier = Modifier.weight(1f), fontSize = 14.sp)
-                        Text("+" + Fmt.moneyShort(l.filter { it.type == TxnType.CREDIT }.sumOf { it.amount }), color = AppColors.Credit, fontSize = 12.sp)
+                        Text("+" + Fmt.moneyShort(l.filter { it.isIncome }.sumOf { it.amount }), color = AppColors.Credit, fontSize = 12.sp)
                         Spacer(Modifier.width(10.dp))
-                        Text("−" + Fmt.moneyShort(l.filter { it.type == TxnType.DEBIT }.sumOf { it.amount }), color = AppColors.Debit, fontSize = 12.sp)
+                        Text("−" + Fmt.moneyShort(l.filter { it.isSpend }.sumOf { it.amount }), color = AppColors.Debit, fontSize = 12.sp)
                     }
                 }
             }
@@ -192,8 +192,8 @@ fun InsightsScreen(r: ScanResult, onTxn: (Txn) -> Unit) {
         item {
             SectionCard("Last 6 months") {
                 val months = (5 downTo 0).map { YearMonth.now().minusMonths(it.toLong()) }
-                val c = remember(r) { months.map { m -> r.txns.filter { it.type == TxnType.CREDIT && monthOf(it.date) == m }.sumOf { it.amount }.toFloat() } }
-                val d = remember(r) { months.map { m -> r.txns.filter { it.type == TxnType.DEBIT && monthOf(it.date) == m }.sumOf { it.amount }.toFloat() } }
+                val c = remember(r) { months.map { m -> r.txns.filter { it.isIncome && monthOf(it.date) == m }.sumOf { it.amount }.toFloat() } }
+                val d = remember(r) { months.map { m -> r.txns.filter { it.isSpend && monthOf(it.date) == m }.sumOf { it.amount }.toFloat() } }
                 PairBars(c, d, months.map { it.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH) })
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {

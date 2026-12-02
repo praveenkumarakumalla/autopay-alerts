@@ -31,7 +31,12 @@ data class Txn(
     val balance: Double?,
     val sender: String,
     val body: String,
-)
+    /** Money moved between the user's own accounts / own credit card bill — not real spend or income. */
+    val selfTransfer: Boolean = false,
+) {
+    val isSpend: Boolean get() = type == TxnType.DEBIT && !selfTransfer
+    val isIncome: Boolean get() = type == TxnType.CREDIT && !selfTransfer
+}
 
 data class UpcomingDebit(
     val key: String,

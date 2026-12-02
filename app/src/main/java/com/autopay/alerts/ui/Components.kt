@@ -222,7 +222,7 @@ fun TxnRow(t: Txn, onClick: () -> Unit) {
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                listOfNotNull(t.bank.short + (t.account?.let { " ••" + it.takeLast(4) } ?: ""), if (t.isAutoPay) "AutoPay" else t.viaApp, Fmt.dateTime(t.date))
+                listOfNotNull(t.bank.short + (t.account?.let { " ••" + it.takeLast(4) } ?: ""), if (t.selfTransfer) "Self transfer" else if (t.isAutoPay) "AutoPay" else t.viaApp, Fmt.dateTime(t.date))
                     .joinToString(" · "),
                 fontSize = 13.sp, color = AppColors.TextSub, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
@@ -230,7 +230,7 @@ fun TxnRow(t: Txn, onClick: () -> Unit) {
         Spacer(Modifier.width(8.dp))
         Text(
             (if (isCredit) "+" else "−") + Fmt.money(t.amount),
-            color = if (isCredit) AppColors.Credit else AppColors.TextMain,
+            color = if (t.selfTransfer) AppColors.TextSub else if (isCredit) AppColors.Credit else AppColors.TextMain,
             fontWeight = FontWeight.Bold,
             fontSize = 16.sp,
         )

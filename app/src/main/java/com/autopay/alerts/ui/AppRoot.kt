@@ -148,6 +148,7 @@ private fun MainScaffold(vm: MainViewModel) {
                                 onSeeInsights = { tab = 2 },
                                 onSeeCredit = { tab = 6 },
                                 onSeeBudget = { tab = 7 },
+                                onOpenSettings = { tab = 5 },
                             )
                             1 -> BanksScreen(r, selectedBank, onSelect = { selectedBank = it }, onTxn = { detail = it })
                             2 -> InsightsScreen(r, onTxn = { detail = it })

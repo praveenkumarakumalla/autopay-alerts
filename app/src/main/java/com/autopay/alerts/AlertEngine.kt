@@ -65,7 +65,9 @@ object AlertEngine {
 
         // ---- Low balance / large spend / budget alerts ----
         val mp = com.autopay.alerts.data.MoneyPrefs(ctx)
+        val myNames = prefs.myNameList()
         parsed.filterIsInstance<Parsed.Transaction>().map { it.txn }.forEach { t ->
+            val isSelf = com.autopay.alerts.data.SelfTransfer.isObviousSelf(t, myNames)
             val bal = t.balance
             if (mp.lowBalanceAlert && bal != null && t.mode != "Credit Card" && bal < mp.lowBalance) {
                 Notifier.show(
@@ -75,7 +77,7 @@ object AlertEngine {
                 )
                 if (prefs.voiceReminder) lines += { lang -> Phrases.lowBalance(lang, t.bank.short, bal) }
             }
-            if (mp.largeSpendAlert && t.type == TxnType.DEBIT && t.amount >= mp.largeSpend) {
+            if (mp.largeSpendAlert && t.type == TxnType.DEBIT && !isSelf && t.amount >= mp.largeSpend) {
                 Notifier.show(
                     ctx, Notifier.CH_FRAUD, 61000 + (time % 1000).toInt(),
                     "Large spend: ${money(t.amount)} · ${t.merchant.name}",

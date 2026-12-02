@@ -58,6 +58,7 @@ fun SettingsScreen(vm: MainViewModel) {
             }
         }
         SecurityCard()
+        SelfTransferCard(vm)
         VoiceEngineCard(vm, lang)
         SectionCard("Voice language") {
             listOf("en" to "English", "te" to "తెలుగు (Telugu)", "hi" to "हिन्दी (Hindi)").forEach { (code, label) ->
@@ -298,5 +299,27 @@ private fun SecurityCard() {
             Icons.Filled.VisibilityOff, AppColors.Indigo, "Hide amounts", "Show ₹•••• everywhere (tap 👁 on top to toggle)",
             trailing = { IOSSwitch(hide) { hide = it; Privacy.hidden = it; mp.hideAmounts = it } },
         )
+    }
+}
+
+
+@Composable
+private fun SelfTransferCard(vm: MainViewModel) {
+    val ctx = LocalContext.current
+    val p = remember { Prefs(ctx) }
+    var names by remember { mutableStateOf(p.myNames) }
+    SectionCard("Self transfers") {
+        Text(
+            "Money moved between your own accounts and your own credit card bill payments are NOT counted as spending or income. " +
+                "Add your name as banks print it (e.g. PRAVEEN KUMAR) so transfers to yourself are detected.",
+            fontSize = 13.sp, color = AppColors.TextSub,
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = names, onValueChange = { names = it; p.myNames = it },
+            label = { Text("Your name(s), comma separated") }, singleLine = true,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth(),
+        )
+        TextButton(onClick = { vm.refresh(showScanner = false) }) { Text("Apply & re-scan", color = AppColors.Blue, fontWeight = FontWeight.Bold) }
     }
 }

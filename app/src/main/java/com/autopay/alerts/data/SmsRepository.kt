@@ -90,7 +90,7 @@ object SmsRepository {
             Log.e("SmsRepository", "scan failed", e)
         }
 
-        val deduped = dedupe(txns)
+        val deduped = SelfTransfer.mark(dedupe(txns), Prefs(ctx).myNameList())
         val upcoming = UpcomingBuilder.build(deduped, explicit, now)
         return ScanResult(total, bankCount, deduped, upcoming, fraud, now, creditAcc.build())
     }

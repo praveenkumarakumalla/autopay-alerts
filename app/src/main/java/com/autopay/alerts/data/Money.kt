@@ -70,10 +70,10 @@ object MoneyCalc {
 
     /** Spending excludes self-transfers to own cards/accounts only when obvious; ATM withdrawals count as spend. */
     fun monthSpend(txns: List<Txn>, month: YearMonth = YearMonth.now()): Double =
-        txns.filter { it.type == TxnType.DEBIT && monthOf(it.date) == month }.sumOf { it.amount }
+        txns.filter { it.isSpend && monthOf(it.date) == month }.sumOf { it.amount }
 
     fun categorySpend(txns: List<Txn>, month: YearMonth = YearMonth.now()): Map<String, Double> =
-        txns.filter { it.type == TxnType.DEBIT && monthOf(it.date) == month }
+        txns.filter { it.isSpend && monthOf(it.date) == month }
             .groupBy { it.merchant.category }.mapValues { e -> e.value.sumOf { it.amount } }
 
     /** Latest known balance per bank account / card (from "Avl bal" in SMS). */

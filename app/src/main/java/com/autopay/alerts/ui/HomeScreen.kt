@@ -47,15 +47,17 @@ fun HomeScreen(
     onSeeInsights: () -> Unit,
     onSeeCredit: () -> Unit,
     onSeeBudget: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
 ) {
+
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val mp = remember { com.autopay.alerts.data.MoneyPrefs(ctx) }
     val budgets = remember(r) { com.autopay.alerts.data.MoneyCalc.budgets(r.txns, mp) }
     val balances = remember(r) { com.autopay.alerts.data.MoneyCalc.balances(r.txns) }
     val thisMonth = remember(r) { YearMonth.now() }
     val monthTx = remember(r) { r.txns.filter { monthOf(it.date) == thisMonth } }
-    val credit = monthTx.filter { it.type == TxnType.CREDIT }.sumOf { it.amount }
-    val debit = monthTx.filter { it.type == TxnType.DEBIT }.sumOf { it.amount }
+    val credit = monthTx.filter { it.isIncome }.sumOf { it.amount }
+    val debit = monthTx.filter { it.isSpend }.sumOf { it.amount }
     val autoDebit = monthTx.filter { it.isAutoPay }.sumOf { it.amount }
     val week = remember(r) {
         val now = System.currentTimeMillis()
@@ -101,6 +103,20 @@ fun HomeScreen(
                 StatTile("Received", Fmt.moneyShort(credit), AppColors.creditBrush, Icons.Filled.CallReceived, Modifier.weight(1f))
                 StatTile("Spent", Fmt.moneyShort(debit), AppColors.debitBrush, Icons.Filled.CallMade, Modifier.weight(1f))
                 StatTile("AutoPay", Fmt.moneyShort(autoDebit), AppColors.upcomingBrush, Icons.Filled.EventRepeat, Modifier.weight(1f))
+            }
+        }
+        if (mp.let { com.autopay.alerts.data.Prefs(ctx).run { voiceEngine == "phone" || geminiKey.isBlank() } }) item {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).iosPress(onOpenSettings).padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BubbleIcon(Icons.Filled.RecordVoiceOver, AppColors.Purple, 36.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Voice sounds robotic?", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("Turn on the natural human male voice (free Gemini key) in Settings → Voice type.", fontSize = 13.sp, color = AppColors.TextSub)
+                }
+                Icon(Icons.Filled.ChevronRight, null, tint = AppColors.Tertiary)
             }
         }
         item {

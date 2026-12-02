@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -45,8 +46,8 @@ fun BanksScreen(r: ScanResult, selected: String?, onSelect: (String?) -> Unit, o
     val accent = bank?.let { Color(it.color) } ?: AppColors.Brand
     val month = YearMonth.now()
     val mTx = list.filter { monthOf(it.date) == month }
-    val inM = mTx.filter { it.type == TxnType.CREDIT }.sumOf { it.amount }
-    val outM = mTx.filter { it.type == TxnType.DEBIT }.sumOf { it.amount }
+    val inM = mTx.filter { it.isIncome }.sumOf { it.amount }
+    val outM = mTx.filter { it.isSpend }.sumOf { it.amount }
     val accounts = remember(list) {
         list.mapNotNull { t -> t.account?.let { (t.bank.short + " " + it) } }.groupingBy { it }.eachCount()
             .entries.sortedByDescending { it.value }.take(6)
