@@ -70,6 +70,8 @@ data class ScanResult(
     val fraud: List<FraudAlert>,
     val scannedAt: Long,
     val credit: CreditHealth = CreditHealth(),
+    /** Senders whose messages looked like bank alerts but are not verified (ignored in totals). */
+    val ignoredSenders: List<Pair<String, Int>> = emptyList(),
 ) {
     val banks: List<Bank> by lazy {
         txns.groupBy { it.bank.code }

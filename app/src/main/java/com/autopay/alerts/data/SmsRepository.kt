@@ -34,6 +34,8 @@ object SmsRepository {
         var total = 0
         var bankCount = 0
         val creditAcc = CreditSignals.Acc()
+        SmsParser.extraTrusted = Prefs(ctx).trustedSenders
+        val ignored = HashMap<String, Int>()
 
         try {
             ctx.contentResolver.query(
@@ -59,6 +61,10 @@ object SmsRepository {
                     val date = c.getLong(iDate)
                     try {
                         val parsed = SmsParser.parse(id, sender, body, date)
+                        if (parsed.isEmpty() && SmsParser.looksLikeBankAlert(sender, body)) {
+                            val tok = BankRegistry.senderToken(sender).filter { it.isLetterOrDigit() }
+                            if (tok.length >= 4) ignored[tok] = (ignored[tok] ?: 0) + 1
+                        }
                         val isBank = parsed.isNotEmpty() || SmsParser.isBankMessage(sender, body)
                         if (isBank) {
                             bankCount++
@@ -94,7 +100,10 @@ object SmsRepository {
 
         val deduped = SelfTransfer.mark(dedupe(txns), Prefs(ctx).myNameList())
         val upcoming = UpcomingBuilder.build(deduped, explicit, now)
-        return ScanResult(total, bankCount, deduped, upcoming, fraud, now, creditAcc.build())
+        return ScanResult(
+            total, bankCount, deduped, upcoming, fraud, now, creditAcc.build(),
+            ignored.entries.sortedByDescending { it.value }.take(15).map { it.key to it.value },
+        )
     }
 
     /** Banks often send the same alert twice (e.g. UPI + account alert). */

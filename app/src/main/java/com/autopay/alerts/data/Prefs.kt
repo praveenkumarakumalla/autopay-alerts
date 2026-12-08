@@ -78,6 +78,11 @@ class Prefs(context: Context) {
     fun phoneVoice(lang: String): String? = sp.getString("phone_voice_$lang", null)
     fun setPhoneVoice(lang: String, name: String?) = sp.edit().putString("phone_voice_$lang", name).apply()
 
+    /** Sender IDs the user trusts in addition to the built-in bank list (e.g. "ABCBNK"). */
+    var trustedSenders: Set<String>
+        get() = sp.getStringSet("trusted_senders", emptySet()) ?: emptySet()
+        set(v) = sp.edit().putStringSet("trusted_senders", v).apply()
+
     /** User's own name(s) as banks print them — transfers to these names are self-transfers. */
     var myNames: String
         get() = sp.getString("my_names", "") ?: ""

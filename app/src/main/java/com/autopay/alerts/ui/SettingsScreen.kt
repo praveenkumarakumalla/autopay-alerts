@@ -61,6 +61,7 @@ fun SettingsScreen(vm: MainViewModel) {
         }
         SecurityCard()
         SelfTransferCard(vm)
+        TrustedSendersCard(vm)
         VoiceEngineCard(vm, lang)
         SectionCard("Voice language") {
             listOf("en" to "English", "te" to "తెలుగు (Telugu)", "hi" to "हिन्दी (Hindi)").forEach { (code, label) ->
@@ -334,6 +335,46 @@ private fun SelfTransferCard(vm: MainViewModel) {
             label = { Text("Your name(s), comma separated") }, singleLine = true,
             shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth(),
         )
+        TextButton(onClick = { vm.refresh(showScanner = false) }) { Text("Apply & re-scan", color = AppColors.Blue, fontWeight = FontWeight.Bold) }
+    }
+}
+
+
+@Composable
+private fun TrustedSendersCard(vm: MainViewModel) {
+    val ctx = LocalContext.current
+    val p = remember { Prefs(ctx) }
+    var trusted by remember { mutableStateOf(p.trustedSenders) }
+    val ignored = vm.state.result?.ignoredSenders.orEmpty().filter { (tok, _) -> tok !in trusted }
+    SectionCard("Verified senders only") {
+        Text(
+            "Money totals use ONLY messages from verified bank & wallet sender IDs (like VM-HDFCBK). " +
+                "Messages from phone numbers or unknown senders — e.g. fake \"₹60 lakh credited\" SMS — are ignored and shown in Fraud Shield.",
+            fontSize = 13.sp, color = AppColors.TextSub,
+        )
+        if (ignored.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Text("Ignored senders (tap Trust only if it is really your bank)", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            ignored.forEach { (tok, n) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(tok, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Text("$n msgs  ", fontSize = 12.sp, color = AppColors.TextSub)
+                    TextButton(onClick = { trusted = trusted + tok; p.trustedSenders = trusted }) { Text("Trust", color = AppColors.Blue, fontWeight = FontWeight.Bold) }
+                }
+            }
+        }
+        if (trusted.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text("Trusted by you", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            trusted.sorted().forEach { tok ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Verified, null, tint = AppColors.Credit, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(tok, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { trusted = trusted - tok; p.trustedSenders = trusted }) { Text("Remove", color = AppColors.Debit) }
+                }
+            }
+        }
         TextButton(onClick = { vm.refresh(showScanner = false) }) { Text("Apply & re-scan", color = AppColors.Blue, fontWeight = FontWeight.Bold) }
     }
 }

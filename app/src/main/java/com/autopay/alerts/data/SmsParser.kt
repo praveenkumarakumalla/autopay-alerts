@@ -76,8 +76,40 @@ object SmsParser {
     }
 
     /** Quick check whether a message looks like it came from a bank / wallet. */
+    /** Extra sender IDs the user marked as trusted (Settings). */
+    @Volatile var extraTrusted: Set<String> = emptySet()
+
+    /** "XX-ABCDEF-P" = promotional header: never a real transaction alert. */
+    private fun isPromotional(sender: String) = sender.trim().uppercase().endsWith("-P")
+
+    /** Bank/wallet for a verified sender ID, else null (message is ignored for money totals). */
+    fun verifiedBank(sender: String): Bank? {
+        if (BankRegistry.isPhoneNumber(sender) || isPromotional(sender)) return null
+        BankRegistry.detectBySender(sender)?.let { return it }
+        val token = BankRegistry.senderToken(sender).filter { it.isLetterOrDigit() }
+        if (token.isNotEmpty() && extraTrusted.any { it.equals(token, true) || sender.uppercase().contains(it.uppercase()) }) {
+            return BankRegistry.fromSender(sender)
+        }
+        return null
+    }
+
+    /** Fraud-style content (unknown links, KYC/lottery bait…) is never counted, even from a known-looking sender. */
+    private fun looksFake(sender: String, body: String): Boolean {
+        if (FraudDetector.analyze(0L, sender, body, 0L) != null) return true
+        val links = FraudDetector.extractLinks(body)
+        return links.isNotEmpty() && !FraudDetector.allTrusted(links)
+    }
+
+    /** Untrusted senders whose messages look like bank alerts (shown in Settings so the user can trust them). */
+    fun looksLikeBankAlert(sender: String, body: String): Boolean {
+        if (BankRegistry.isPhoneNumber(sender) || isPromotional(sender) || verifiedBank(sender) != null) return false
+        val n = normalize(body)
+        return findAmounts(body).isNotEmpty() && (n.contains("debited") || n.contains("credited")) &&
+            (n.contains("a/c") || n.contains("acct") || n.contains("account") || maskedRx.containsMatchIn(body))
+    }
+
     fun isBankMessage(sender: String, body: String): Boolean {
-        if (BankRegistry.isPhoneNumber(sender)) return false
+        if (verifiedBank(sender) == null) return false
         if (BankRegistry.detectBySender(sender) != null) return true
         val n = normalize(body)
         return findAmounts(body).isNotEmpty() && (debitRx.containsMatchIn(n) || creditRx.containsMatchIn(n)) &&
@@ -95,13 +127,10 @@ object SmsParser {
         if (txnAmount <= 0.0 || txnAmount > 50_000_000) return emptyList()
         val balance = amounts.firstOrNull { it.isBalance }?.value
 
-        val senderBank = BankRegistry.detectBySender(sender)
-        val bodyBank = BankRegistry.detect(sender, body)
-        val hasAcct = norm.contains("a/c") || norm.contains("acct") || norm.contains("account") ||
-            norm.contains("upi") || norm.contains("card") || norm.contains("wallet") || maskedRx.containsMatchIn(body)
-        if (senderBank == null && !(bodyBank != null && hasAcct) && !hasAcct) return emptyList()
-
-        val bank = senderBank ?: bodyBank ?: BankRegistry.fromSender(sender)
+        // Only VERIFIED bank / wallet sender IDs are trusted. Anyone can type "credited Rs 60,00,000"
+        // in an SMS; real banks send from registered DLT headers like VM-HDFCBK-S.
+        val bank = verifiedBank(sender) ?: return emptyList()
+        if (BankRegistry.detectBySender(sender) == null && looksFake(sender, body)) return emptyList()
         val account = extractAccount(body)
         val isAuto = autoPayRx.containsMatchIn(norm)
         val out = ArrayList<Parsed>(2)

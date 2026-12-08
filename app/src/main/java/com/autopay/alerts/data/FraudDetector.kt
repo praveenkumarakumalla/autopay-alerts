@@ -17,6 +17,8 @@ object FraudDetector {
         link.lowercase().removePrefix("https://").removePrefix("http://").removePrefix("www.")
             .substringBefore('/').substringBefore('?').substringBefore(':')
 
+    fun allTrusted(links: List<String>) = links.all { isTrusted(it) }
+
     private fun isTrusted(link: String): Boolean {
         val h = hostOf(link)
         return trusted.any { h == it || h.endsWith(".$it") }
@@ -77,6 +79,14 @@ object FraudDetector {
         }
 
         val isPhone = BankRegistry.isPhoneNumber(sender)
+        // Fake "money credited / balance" claims from a sender that is not a verified bank or wallet
+        if (BankRegistry.detectBySender(sender) == null &&
+            Regex("""(?i)(credited|deposited|received|debited|avl\.? ?bal|available balance)""").containsMatchIn(body) &&
+            Regex("""(?i)(rs\.?|inr|₹)\s*[0-9]""").containsMatchIn(body)
+        ) {
+            score += 3; reasons += "Money message NOT from a verified bank"
+            if (Regex("""(?i)(lakh|lac|crore|[0-9]{2},[0-9]{2},[0-9]{3})""").containsMatchIn(body)) { score += 2; reasons += "Unusually large amount" }
+        }
         if (isPhone && (links.isNotEmpty() || score >= 2)) { score += 2; reasons += "Sent from a personal number" }
         if (!isPhone && BankRegistry.detectBySender(sender) != null && links.isEmpty()) score -= 2
         if (low.contains("never share") || low.contains("do not share") || low.contains("don't share")) score -= 2

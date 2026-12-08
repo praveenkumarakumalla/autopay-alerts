@@ -20,6 +20,7 @@ object AlertEngine {
 
     suspend fun onSmsReceived(ctx: Context, sender: String, body: String, time: Long) {
         val prefs = Prefs(ctx)
+        com.autopay.alerts.data.SmsParser.extraTrusted = prefs.trustedSenders
         val lines = ArrayList<(String) -> String>()
         val parsed = try { SmsParser_parse(sender, body, time) } catch (e: Exception) { Log.e("AlertEngine", "parse", e); emptyList() }
 
