@@ -115,6 +115,12 @@ fun SettingsScreen(vm: MainViewModel) {
                 try { ctx.startActivity(i) } catch (_: Exception) {}
             }, modifier = Modifier.fillMaxWidth()) { Text("App permissions") }
         }
+        SectionCard("Family") {
+            SettingsRow(
+                Icons.Filled.Share, AppColors.Credit, "Share app with family",
+                "Send the download link on WhatsApp", onClick = { shareApp(ctx) },
+            )
+        }
         SectionCard("Data") {
             SettingsRow(Icons.Filled.Refresh, AppColors.Blue, "Rescan all messages", "Runs the full scan again", onClick = { vm.refresh() })
         }
@@ -377,4 +383,15 @@ private fun TrustedSendersCard(vm: MainViewModel) {
         }
         TextButton(onClick = { vm.refresh(showScanner = false) }) { Text("Apply & re-scan", color = AppColors.Blue, fontWeight = FontWeight.Bold) }
     }
+}
+
+
+const val APP_DOWNLOAD_URL = "https://github.com/praveenkumarakumalla/autopay-alerts/releases/latest/download/AutoPayAlerts.apk"
+
+fun shareApp(ctx: android.content.Context) {
+    val text = "AutoPay Alerts 🔔 – బ్యాంక్ ఆటో డెబిట్స్ ముందే వాయిస్‌లో చెప్తుంది, డబ్బు వస్తే చెప్తుంది, ఫ్రాడ్ SMS పట్టుకుంటుంది.\n\n" +
+        "Download: $APP_DOWNLOAD_URL\n\n" +
+        "Install తర్వాత: Settings → Apps → AutoPay Alerts → ⋮ → Allow restricted settings → SMS Allow."
+    val i = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, text) }
+    try { ctx.startActivity(Intent.createChooser(i, "Share AutoPay Alerts").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
 }

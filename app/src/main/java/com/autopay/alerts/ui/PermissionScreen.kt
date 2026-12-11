@@ -94,6 +94,19 @@ fun PermissionScreen(onContinue: () -> Unit) {
             }
         }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Choose voice language first (helpful for elders)
+            val prefs = remember { com.autopay.alerts.data.Prefs(ctx) }
+            var lang by remember { mutableStateOf(prefs.language) }
+            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("Voice language / వాయిస్ భాష", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Spacer(Modifier.height(8.dp))
+                    val codes = listOf("en", "te", "hi")
+                    SegmentedControl(listOf("English", "తెలుగు", "हिन्दी"), codes.indexOf(lang).coerceAtLeast(0), Modifier.fillMaxWidth()) { i ->
+                        lang = codes[i]; prefs.language = codes[i]
+                    }
+                }
+            }
             PermRow(Icons.Filled.Sms, "Read bank SMS", "Required. Scans bank messages on your phone to find transactions & auto-debits.", sms) {
                 if (smsBlocked) openAppSettings()
                 else smsLauncher.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS))
