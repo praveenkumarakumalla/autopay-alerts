@@ -14,6 +14,8 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,6 +68,15 @@ fun HomeScreen(
         r.upcoming.filter { DateParser.daysBetween(now, it.dueDate) in 0L..7L }
     }
     val risky = r.fraud.count { it.level != "LOW" }
+    var upiOn by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.autopay.alerts.receivers.UpiNotificationListener.isEnabled(ctx)) }
+    val owner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(owner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) upiOn = com.autopay.alerts.receivers.UpiNotificationListener.isEnabled(ctx)
+        }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
 
     val pull = rememberPullToRefreshState()
     if (pull.isRefreshing) LaunchedEffect(Unit) { vm.refresh(showScanner = false) }
@@ -112,6 +123,23 @@ fun HomeScreen(
                     QuickAction(Icons.Filled.IosShare, "Export", AppColors.Blue) {
                         try { com.autopay.alerts.Exporter.shareCsv(ctx, r.txns) } catch (_: Exception) {}
                     }
+                }
+            }
+
+            // UPI notifications reminder (banks may skip SMS for ₹500 and below from Jan 2027)
+            if (!upiOn) item {
+                Row(
+                    Modifier.fillMaxWidth().raised(RoundedCornerShape(16.dp), 6.dp).clip(RoundedCornerShape(16.dp)).background(Color.White)
+                        .iosPress { openNotifAccess(ctx) }.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BubbleIcon(Icons.Filled.Payments, AppColors.Indigo, 36.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Track ₹500 & below payments", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text("Banks may stop SMS for small UPI payments from 1 Jan 2027. Allow UPI app notifications.", fontSize = 13.sp, color = AppColors.TextSub)
+                    }
+                    Icon(Icons.Filled.ChevronRight, null, tint = AppColors.Tertiary)
                 }
             }
 

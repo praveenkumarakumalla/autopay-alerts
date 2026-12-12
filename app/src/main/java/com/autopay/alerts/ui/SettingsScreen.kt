@@ -115,6 +115,14 @@ fun SettingsScreen(vm: MainViewModel) {
                 try { ctx.startActivity(i) } catch (_: Exception) {}
             }, modifier = Modifier.fillMaxWidth()) { Text("App permissions") }
         }
+        SectionCard("UPI app payments") {
+            val on = remember { com.autopay.alerts.receivers.UpiNotificationListener.isEnabled(ctx) }
+            SettingsRow(
+                Icons.Filled.Payments, AppColors.Indigo, "Read UPI app notifications",
+                if (on) "On · PhonePe, GPay, Paytm, BHIM, CRED, MobiKwik, bank apps" else "Off · tap to allow (needed for ₹500 & below from Jan 2027)",
+                onClick = { openNotifAccess(ctx) },
+            )
+        }
         SectionCard("Family") {
             SettingsRow(
                 Icons.Filled.Share, AppColors.Credit, "Share app with family",
@@ -391,7 +399,7 @@ const val APP_DOWNLOAD_URL = "https://github.com/praveenkumarakumalla/autopay-al
 fun shareApp(ctx: android.content.Context) {
     val text = "AutoPay Alerts 🔔 – బ్యాంక్ ఆటో డెబిట్స్ ముందే వాయిస్‌లో చెప్తుంది, డబ్బు వస్తే చెప్తుంది, ఫ్రాడ్ SMS పట్టుకుంటుంది.\n\n" +
         "Download: $APP_DOWNLOAD_URL\n\n" +
-        "Install తర్వాత: Settings → Apps → AutoPay Alerts → ⋮ → Allow restricted settings → SMS Allow."
+        "Install తర్వాత: Settings → Apps → AutoPay Alerts → ⋮ → Allow restricted settings → SMS Allow. యాప్‌లో \"UPI app payments\" కూడా Allow చేయండి."
     val i = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, text) }
     try { ctx.startActivity(Intent.createChooser(i, "Share AutoPay Alerts").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
 }

@@ -36,7 +36,7 @@ object AlertEngine {
                         (who?.let { "From $it" } ?: "Credited") + (t.account?.let { " to $it" } ?: "") + (t.viaApp?.let { " via $it" } ?: ""),
                         0xFF16A34A.toInt(),
                     )
-                    if (prefs.voiceCredit) lines += { lang -> Phrases.credit(lang, t.amount, who, t.bank.short, t.viaApp) }
+                    if (prefs.voiceCredit && firstAlert(ctx, t)) lines += { lang -> Phrases.credit(lang, t.amount, who, t.bank.short, t.viaApp) }
                 } else {
                     Notifier.show(
                         ctx, Notifier.CH_MONEY, nid,
@@ -44,7 +44,7 @@ object AlertEngine {
                         "${t.merchant.name}" + (t.account?.let { " from $it" } ?: "") + if (t.isAutoPay) " (AutoPay)" else "",
                         0xFFE11D48.toInt(),
                     )
-                    if (prefs.voiceDebit) lines += { lang -> Phrases.debit(lang, t.amount, t.merchant.name, t.bank.short) }
+                    if (prefs.voiceDebit && firstAlert(ctx, t)) lines += { lang -> Phrases.debit(lang, t.amount, t.merchant.name, t.bank.short) }
                 }
             }
             is Parsed.Upcoming -> {
@@ -126,6 +126,47 @@ object AlertEngine {
             )
             if (prefs.voiceReminder) lines += { lang -> Phrases.budget(lang, b.label, pct, b.spent, b.budget) }
         }
+    }
+
+    /**
+     * The same payment can arrive twice: as a UPI-app notification and as a bank SMS.
+     * Returns true only the first time (same type + amount within 10 minutes).
+     */
+    @Synchronized
+    fun firstAlert(ctx: Context, t: com.autopay.alerts.data.Txn): Boolean {
+        val sp = ctx.getSharedPreferences("autopay_recent_alerts", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val key = t.type.name + "|" + Math.round(t.amount * 100)
+        val live = (sp.getStringSet("r", emptySet()) ?: emptySet())
+            .filter { (it.substringAfterLast('|').toLongOrNull() ?: 0L) > now - 10 * 60_000L }.toMutableSet()
+        val seen = live.any { it.substringBeforeLast('|') == key }
+        live += "$key|$now"
+        sp.edit().putStringSet("r", live).apply()
+        return !seen
+    }
+
+    /** A payment seen in a UPI / bank app notification (covers ₹500-and-below payments without SMS). */
+    suspend fun onUpiPayment(ctx: Context, t: com.autopay.alerts.data.Txn) {
+        if (!com.autopay.alerts.data.NotifStore(ctx).add(t)) return
+        val prefs = Prefs(ctx)
+        val mp = com.autopay.alerts.data.MoneyPrefs(ctx)
+        val lines = ArrayList<(String) -> String>()
+        val isSelf = com.autopay.alerts.data.SelfTransfer.isObviousSelf(t, prefs.myNameList())
+        if (firstAlert(ctx, t)) {
+            if (t.type == TxnType.CREDIT && prefs.voiceCredit) lines += { lang -> Phrases.upiCredit(lang, t.amount, t.counterparty, t.viaApp ?: "UPI") }
+            if (t.type == TxnType.DEBIT && prefs.voiceDebit) lines += { lang -> Phrases.upiDebit(lang, t.amount, t.merchant.name, t.viaApp ?: "UPI") }
+        }
+        if (mp.largeSpendAlert && t.type == TxnType.DEBIT && !isSelf && t.amount >= mp.largeSpend) {
+            Notifier.show(
+                ctx, Notifier.CH_FRAUD, 61000 + (t.date % 1000).toInt(),
+                "Large spend: ${money(t.amount)} · ${t.merchant.name}",
+                "Paid via ${t.viaApp}. If this wasn't you, contact your bank now.", 0xFFFF3B30.toInt(),
+            )
+        }
+        if (t.type == TxnType.DEBIT && !isSelf) {
+            try { checkBudgets(ctx, mp, prefs, lines) } catch (e: Exception) { Log.w("AlertEngine", "budget", e) }
+        }
+        if (prefs.voiceEnabled && lines.isNotEmpty()) VoiceAnnouncer.speak(ctx) { lang -> lines.map { it(lang) } }
     }
 
     private fun SmsParser_parse(sender: String, body: String, time: Long) =

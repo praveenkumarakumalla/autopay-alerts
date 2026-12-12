@@ -117,6 +117,16 @@
             android:name=".receivers.ReminderReceiver"
             android:exported="false" />
 
+        <service
+            android:name=".receivers.UpiNotificationListener"
+            android:exported="true"
+            android:label="AutoPay Alerts – UPI payments"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".receivers.BootReceiver"
             android:exported="true">

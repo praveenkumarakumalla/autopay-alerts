@@ -98,7 +98,14 @@ object SmsRepository {
             Log.e("SmsRepository", "scan failed", e)
         }
 
-        val deduped = SelfTransfer.mark(dedupe(txns), Prefs(ctx).myNameList())
+        // Merge UPI-app payments (needed for ₹500-and-below payments banks may not SMS from Jan 2027).
+        // If the bank also sent an SMS for the same payment, keep the SMS (it has account & balance).
+        val smsTxns = dedupe(txns)
+        val upi = try { NotifStore(ctx).load().filter { it.date >= since } } catch (e: Exception) { emptyList() }
+        val extra = upi.filter { n ->
+            smsTxns.none { s -> s.type == n.type && abs(s.amount - n.amount) < 0.01 && abs(s.date - n.date) < 15 * 60_000L }
+        }
+        val deduped = SelfTransfer.mark((smsTxns + extra).sortedByDescending { it.date }, Prefs(ctx).myNameList())
         val upcoming = UpcomingBuilder.build(deduped, explicit, now)
         return ScanResult(
             total, bankCount, deduped, upcoming, fraud, now, creditAcc.build(),

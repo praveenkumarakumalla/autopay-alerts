@@ -88,6 +88,24 @@ object Phrases {
         }
     }
 
+    fun upiCredit(lang: String, amt: Double, who: String?, app: String): String {
+        val am = a(lang, amt); val ap = n(lang, app); val w = who?.let { n(lang, it) }
+        return when (lang) {
+            "te" -> "$ap ద్వారా" + (w?.let { " $it నుండి" } ?: "") + " $am వచ్చాయి."
+            "hi" -> "$ap से" + (w?.let { " $it ने" } ?: "") + " $am भेजे हैं।"
+            else -> "You received $am" + (w?.let { " from $it" } ?: "") + ", via $ap."
+        }
+    }
+
+    fun upiDebit(lang: String, amt: Double, to: String, app: String): String {
+        val am = a(lang, amt); val ap = n(lang, app); val t = n(lang, to)
+        return when (lang) {
+            "te" -> "$ap ద్వారా $t కి $am పంపారు."
+            "hi" -> "$ap से $t को $am भेजे गए।"
+            else -> "$am paid to $t, via $ap."
+        }
+    }
+
     fun lowBalance(lang: String, bank: String, bal: Double): String {
         val b = n(lang, bank); val am = a(lang, bal)
         return when (lang) {

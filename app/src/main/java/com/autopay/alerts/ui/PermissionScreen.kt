@@ -55,6 +55,7 @@ fun PermissionScreen(onContinue: () -> Unit) {
     val notif = remember(tick) { Perms.hasNotif(ctx) }
     val battery = remember(tick) { Perms.batteryOk(ctx) }
     val exact = remember(tick) { ReminderScheduler.canExact(ctx) }
+    val upi = remember(tick) { com.autopay.alerts.receivers.UpiNotificationListener.isEnabled(ctx) }
 
     var smsBlocked by remember { mutableStateOf(false) }
     val smsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
@@ -147,6 +148,9 @@ fun PermissionScreen(onContinue: () -> Unit) {
                     notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             }
+            PermRow(Icons.Filled.Payments, "UPI app payments", "Reads PhonePe / GPay / Paytm payment notifications. Needed because from Jan 2027 banks may not SMS for ₹500 and below.", upi) {
+                openNotifAccess(ctx)
+            }
             PermRow(Icons.Filled.BatteryChargingFull, "Run in background", "Stops the battery saver from blocking voice alerts.", battery) {
                 openBatterySettings(ctx)
             }
@@ -197,5 +201,19 @@ private fun PermRow(icon: ImageVector, title: String, desc: String, ok: Boolean,
             if (ok) Icon(Icons.Filled.CheckCircle, "Granted", tint = AppColors.Credit)
             else FilledTonalButton(onClick = onGrant) { Text("Allow") }
         }
+    }
+}
+
+
+/** Opens the system screen to allow reading UPI-app notifications. */
+fun openNotifAccess(ctx: Context) {
+    val pkgCmp = com.autopay.alerts.receivers.UpiNotificationListener.component(ctx)
+    val direct = if (Build.VERSION.SDK_INT >= 30) {
+        android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, pkgCmp.flattenToString())
+    } else null
+    val list = android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+    for (i in listOfNotNull(direct, list)) {
+        try { ctx.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (_: Exception) {}
     }
 }
