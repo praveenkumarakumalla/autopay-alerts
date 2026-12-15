@@ -80,6 +80,7 @@ fun AppRoot(vm: MainViewModel) {
     } else {
         LaunchedEffect(Unit) {
             if (vm.state.result == null) vm.refresh()
+            vm.checkUpdate()
             try { ReminderScheduler.scheduleNext(ctx) } catch (_: Throwable) {}
         }
         if (vm.state.result == null || (vm.state.loading && vm.state.showScanner)) ScanningView(vm.progress) else MainScaffold(vm)
@@ -180,6 +181,7 @@ private fun MainScaffold(vm: MainViewModel) {
     }
 
     if (showVolume) VolumeDialog(vm) { showVolume = false }
+    UpdateDialog(vm)
     detail?.let { t -> TxnSheet(t, onSpeak = { vm.speakTxn(t) }) { detail = null } }
 }
 

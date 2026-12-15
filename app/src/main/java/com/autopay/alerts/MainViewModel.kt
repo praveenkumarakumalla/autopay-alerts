@@ -101,6 +101,41 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun testVoice() = say { lang -> listOf(Phrases.test(lang)) }
 
+    var update by mutableStateOf<Updater.Release?>(null)
+        private set
+    var updateProgress by mutableStateOf<Float?>(null)
+        private set
+    var updateError by mutableStateOf<String?>(null)
+        private set
+    var updateChecked by mutableStateOf<String?>(null)
+        private set
+
+    fun checkUpdate(manual: Boolean = false) {
+        viewModelScope.launch {
+            update = Updater.check(ctx)
+            if (manual) updateChecked = if (update == null) "You have the latest version" else null
+        }
+    }
+
+    fun dismissUpdate() { update = null }
+
+    fun startUpdate() {
+        val rel = update ?: return
+        if (!Updater.canInstall(ctx)) { Updater.openInstallPermission(ctx); return }
+        updateError = null
+        updateProgress = 0f
+        viewModelScope.launch {
+            try {
+                val f = Updater.download(ctx, rel) { p -> viewModelScope.launch(Dispatchers.Main) { updateProgress = p } }
+                updateProgress = null
+                Updater.install(ctx, f)
+            } catch (e: Exception) {
+                updateProgress = null
+                updateError = "Download failed. Check internet and try again."
+            }
+        }
+    }
+
     /** Tests the Gemini voice directly and reports the result for Settings. */
     var geminiStatus by mutableStateOf<String?>(null)
         private set

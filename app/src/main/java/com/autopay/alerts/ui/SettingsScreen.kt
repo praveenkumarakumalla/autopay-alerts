@@ -129,6 +129,13 @@ fun SettingsScreen(vm: MainViewModel) {
                 "Send the download link on WhatsApp", onClick = { shareApp(ctx) },
             )
         }
+        SectionCard("App updates") {
+            SettingsRow(
+                Icons.Filled.SystemUpdate, AppColors.Blue, "Check for updates",
+                vm.updateChecked ?: ("Installed " + com.autopay.alerts.BuildConfigInfo.versionName(ctx) + " · updates are checked automatically"),
+                onClick = { vm.checkUpdate(manual = true) },
+            )
+        }
         SectionCard("Data") {
             SettingsRow(Icons.Filled.Refresh, AppColors.Blue, "Rescan all messages", "Runs the full scan again", onClick = { vm.refresh() })
         }

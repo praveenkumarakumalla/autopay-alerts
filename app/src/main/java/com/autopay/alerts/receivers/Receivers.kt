@@ -48,6 +48,7 @@ class ReminderReceiver : BroadcastReceiver() {
         receiverScope.launch {
             try {
                 AlertEngine.dailyCheck(app, AlertEngine.currentSlot())
+                try { com.autopay.alerts.Updater.checkAndNotify(app) } catch (_: Throwable) {}
             } catch (e: Throwable) {
                 Log.e("ReminderReceiver", "failed", e)
             } finally {
