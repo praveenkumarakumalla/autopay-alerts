@@ -99,13 +99,14 @@ object VoiceAnnouncer {
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build()
                 try {
-                    if (prefs.loudMode) {
-                        try {
-                            val cur = am.getStreamVolume(AudioManager.STREAM_ALARM)
-                            val max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-                            if (cur < max) { restoreVolume = cur; am.setStreamVolume(AudioManager.STREAM_ALARM, max, 0) }
-                        } catch (e: Exception) { Log.w("Voice", "volume", e) }
-                    }
+                    val volPct = prefs.effectiveVolume()
+                    if (volPct <= 0) return@withTimeoutOrNull // quiet hours set to silent: notification only
+                    try {
+                        val cur = am.getStreamVolume(AudioManager.STREAM_ALARM)
+                        val max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+                        val target = Math.round(max * volPct / 100f).coerceIn(1, max)
+                        if (cur != target) { restoreVolume = cur; am.setStreamVolume(AudioManager.STREAM_ALARM, target, 0) }
+                    } catch (e: Exception) { Log.w("Voice", "volume", e) }
                     try {
                         focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attrs).build()
                         am.requestAudioFocus(focus!!)

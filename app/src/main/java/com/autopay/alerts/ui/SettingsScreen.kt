@@ -50,7 +50,6 @@ fun SettingsScreen(vm: MainViewModel) {
             ToggleRow("Speak money debited", debit) { debit = it; p.voiceDebit = it }
             ToggleRow("Speak auto-debit reminders", reminder) { reminder = it; p.voiceReminder = it }
             ToggleRow("Speak fraud warnings", fraud) { fraud = it; p.voiceFraud = it }
-            ToggleRow("Loud mode (max volume while speaking)", loud) { loud = it; p.loudMode = it }
             ToggleRow("Sound effects (sync blips & chime)", sfx) { sfx = it; p.soundFx = it }
             Spacer(Modifier.height(8.dp))
             Text("Speech speed", fontSize = 13.sp, color = AppColors.TextSub)
@@ -59,6 +58,7 @@ fun SettingsScreen(vm: MainViewModel) {
                 Icon(Icons.Filled.VolumeUp, null); Spacer(Modifier.width(8.dp)); Text("Test voice")
             }
         }
+        HealthCheckCard(vm)
         SecurityCard()
         SelfTransferCard(vm)
         TrustedSendersCard(vm)

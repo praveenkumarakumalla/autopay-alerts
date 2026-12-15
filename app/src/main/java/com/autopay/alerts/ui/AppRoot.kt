@@ -92,6 +92,7 @@ private fun MainScaffold(vm: MainViewModel) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var selectedBank by rememberSaveable { mutableStateOf<String?>(null) }
     var detail by remember { mutableStateOf<Txn?>(null) }
+    var showVolume by remember { mutableStateOf(false) }
     val st = vm.state
     val titles = listOf("Summary", "Banks", "Insights", "AutoPay", "Fraud Shield", "Settings", "Credit Score", "Budget & Alerts")
     val fraudCount = st.result?.fraud?.size ?: 0
@@ -117,6 +118,7 @@ private fun MainScaffold(vm: MainViewModel) {
                     Privacy.hidden = !Privacy.hidden
                     com.autopay.alerts.data.MoneyPrefs(ctx).hideAmounts = Privacy.hidden
                 }
+                NavIcon(Icons.Filled.VolumeUp, "Alert volume") { showVolume = true }
                 NavIcon(Icons.Filled.Settings, "Settings") { tab = 5 }
             }
             AnimatedContent(targetState = titles[tab], transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) }, label = "title") { t ->
@@ -177,6 +179,7 @@ private fun MainScaffold(vm: MainViewModel) {
         }
     }
 
+    if (showVolume) VolumeDialog(vm) { showVolume = false }
     detail?.let { t -> TxnSheet(t, onSpeak = { vm.speakTxn(t) }) { detail = null } }
 }
 

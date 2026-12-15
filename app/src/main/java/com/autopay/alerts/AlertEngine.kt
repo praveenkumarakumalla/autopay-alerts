@@ -19,6 +19,7 @@ object AlertEngine {
     private fun money(v: Double) = "₹" + Phrases.amount(v)
 
     suspend fun onSmsReceived(ctx: Context, sender: String, body: String, time: Long) {
+        if (!firstSms(ctx, body)) return
         val prefs = Prefs(ctx)
         com.autopay.alerts.data.SmsParser.extraTrusted = prefs.trustedSenders
         val lines = ArrayList<(String) -> String>()
@@ -132,6 +133,20 @@ object AlertEngine {
      * The same payment can arrive twice: as a UPI-app notification and as a bank SMS.
      * Returns true only the first time (same type + amount within 10 minutes).
      */
+    /** Same SMS may arrive via the SMS broadcast and via the Messages app notification: handle once. */
+    @Synchronized
+    fun firstSms(ctx: Context, body: String): Boolean {
+        val sp = ctx.getSharedPreferences("autopay_recent_alerts", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val key = body.filter { it.isLetterOrDigit() }.take(120).hashCode().toString()
+        val live = (sp.getStringSet("sms", emptySet()) ?: emptySet())
+            .filter { (it.substringAfter('|').toLongOrNull() ?: 0L) > now - 15 * 60_000L }.toMutableSet()
+        val seen = live.any { it.substringBefore('|') == key }
+        live += "$key|$now"
+        sp.edit().putStringSet("sms", live).apply()
+        return !seen
+    }
+
     @Synchronized
     fun firstAlert(ctx: Context, t: com.autopay.alerts.data.Txn): Boolean {
         val sp = ctx.getSharedPreferences("autopay_recent_alerts", Context.MODE_PRIVATE)

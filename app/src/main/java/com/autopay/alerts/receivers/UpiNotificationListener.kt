@@ -20,7 +20,8 @@ class UpiNotificationListener : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         val n = sbn ?: return
-        if (NotifParser.appFor(n.packageName) == null) return
+        val isSmsApp = n.packageName in SMS_APPS
+        if (!isSmsApp && NotifParser.appFor(n.packageName) == null) return
         val note = n.notification ?: return
         if (note.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         if (note.flags and Notification.FLAG_ONGOING_EVENT != 0) return
@@ -30,6 +31,13 @@ class UpiNotificationListener : NotificationListenerService() {
         if (title.isBlank() && text.isBlank()) return
         val pkg = n.packageName
         val time = n.postTime
+        if (isSmsApp) {
+            // Backup path: some phones (Xiaomi/Vivo/Oppo) block the SMS broadcast for background apps.
+            scope.launch {
+                try { AlertEngine.onSmsReceived(applicationContext, title, text, time) } catch (e: Throwable) { Log.e("UpiListener", "sms", e) }
+            }
+            return
+        }
         scope.launch {
             try {
                 val txn = NotifParser.parse(pkg, title, text, time, -(time * 10 + (pkg.hashCode() and 7))) ?: return@launch
@@ -41,6 +49,12 @@ class UpiNotificationListener : NotificationListenerService() {
     }
 
     companion object {
+        /** Default SMS apps whose notifications carry the bank SMS text. */
+        val SMS_APPS = setOf(
+            "com.google.android.apps.messaging", "com.samsung.android.messaging", "com.android.mms",
+            "com.android.messaging", "com.oneplus.mms", "com.truecaller", "com.miui.smsextra",
+        )
+
         fun isEnabled(ctx: Context): Boolean =
             NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
 

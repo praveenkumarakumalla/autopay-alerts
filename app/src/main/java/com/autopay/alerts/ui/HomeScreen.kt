@@ -126,6 +126,20 @@ fun HomeScreen(
                 }
             }
 
+            // Voice alert problems (permissions / battery) – the #1 reason alerts don't speak
+            val problems = AlertHealth.problems(ctx)
+            if (problems > 0 && upiOn) item {
+                Row(
+                    Modifier.fillMaxWidth().raised(RoundedCornerShape(16.dp), 6.dp).clip(RoundedCornerShape(16.dp)).background(AppColors.DebitBg)
+                        .iosPress(onOpenSettings).padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Filled.VolumeOff, null, tint = AppColors.Debit)
+                    Spacer(Modifier.width(10.dp))
+                    Text("Voice alerts may not work · $problems setting(s) to fix", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = AppColors.Debit, modifier = Modifier.weight(1f))
+                    Icon(Icons.Filled.ChevronRight, null, tint = AppColors.Debit)
+                }
+            }
             // UPI notifications reminder (banks may skip SMS for ₹500 and below from Jan 2027)
             if (!upiOn) item {
                 Row(

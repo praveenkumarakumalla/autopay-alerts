@@ -33,6 +33,37 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("voice_fraud", true)
         set(v) = sp.edit().putBoolean("voice_fraud", v).apply()
 
+    /** Voice alert volume 0–100 (% of the phone's alarm volume range). */
+    var alertVolume: Int
+        get() = sp.getInt("alert_volume", 80)
+        set(v) = sp.edit().putInt("alert_volume", v.coerceIn(0, 100)).apply()
+
+    var quietEnabled: Boolean
+        get() = sp.getBoolean("quiet_on", true)
+        set(v) = sp.edit().putBoolean("quiet_on", v).apply()
+
+    var quietStart: Int
+        get() = sp.getInt("quiet_start", 22)
+        set(v) = sp.edit().putInt("quiet_start", v.coerceIn(0, 23)).apply()
+
+    var quietEnd: Int
+        get() = sp.getInt("quiet_end", 7)
+        set(v) = sp.edit().putInt("quiet_end", v.coerceIn(0, 23)).apply()
+
+    /** Volume during quiet hours (0 = silent, notification only). */
+    var quietVolume: Int
+        get() = sp.getInt("quiet_volume", 20)
+        set(v) = sp.edit().putInt("quiet_volume", v.coerceIn(0, 100)).apply()
+
+    fun inQuietHours(hour: Int = java.time.LocalTime.now().hour): Boolean {
+        if (!quietEnabled) return false
+        val s = quietStart; val e = quietEnd
+        return if (s == e) false else if (s < e) hour in s until e else hour >= s || hour < e
+    }
+
+    /** Volume to use right now (respects quiet hours). */
+    fun effectiveVolume(): Int = if (inQuietHours()) quietVolume else alertVolume
+
     var loudMode: Boolean
         get() = sp.getBoolean("loud_mode", true)
         set(v) = sp.edit().putBoolean("loud_mode", v).apply()
