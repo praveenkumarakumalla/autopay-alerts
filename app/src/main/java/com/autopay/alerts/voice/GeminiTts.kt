@@ -24,7 +24,7 @@ import java.security.MessageDigest
 object GeminiTts {
 
     val maleVoices = listOf("Charon", "Orus", "Fenrir", "Puck", "Iapetus", "Algenib", "Achird", "Alnilam", "Rasalgethi", "Sadaltager", "Schedar", "Umbriel", "Enceladus", "Algieba")
-    val models = listOf("gemini-2.5-flash-preview-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-pro-preview-tts")
+    val models = listOf("gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts")
 
     data class Pcm(val data: ByteArray, val sampleRate: Int)
 
@@ -52,11 +52,13 @@ object GeminiTts {
             }
             val tryModels = listOf(model) + models.filter { it != model }
             for (m in tryModels) {
-                val res = try { request(apiKey, m, voice, lang, text) } catch (e: Exception) {
+                val res = try {
+                    request(apiKey, m, voice, lang, text) ?: request(apiKey, m, voice, lang, text, queryAuth = true)
+                } catch (e: Exception) {
                     lastError = if (e is java.net.UnknownHostException || e is java.net.SocketTimeoutException) "No internet connection" else (e.message ?: e.javaClass.simpleName)
                     Log.w("GeminiTts", "request $m", e); null
                 }
-                if (res == null && lastError?.startsWith("Invalid API key") == true) break
+                if (res == null && (lastError?.contains("expired") == true || lastError?.startsWith("No internet") == true)) break
                 if (res != null) {
                     try {
                         // keep cache small
@@ -69,8 +71,9 @@ object GeminiTts {
             null
         }
 
-    private fun request(apiKey: String, model: String, voice: String, lang: String, text: String): Pcm? {
-        val url = URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
+    private fun request(apiKey: String, model: String, voice: String, lang: String, text: String, queryAuth: Boolean = false): Pcm? {
+        val base = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
+        val url = URL(if (queryAuth) base + "?key=" + java.net.URLEncoder.encode(apiKey, "UTF-8") else base)
         val body = JSONObject().apply {
             put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", "${styleFor(lang)}: $text")))))
             put("generationConfig", JSONObject().apply {
@@ -84,7 +87,7 @@ object GeminiTts {
             readTimeout = 15000
             doOutput = true
             setRequestProperty("Content-Type", "application/json")
-            setRequestProperty("x-goog-api-key", apiKey)
+            if (!queryAuth) setRequestProperty("x-goog-api-key", apiKey)
         }
         try {
             c.outputStream.use { it.write(body.toString().toByteArray()) }
@@ -92,12 +95,11 @@ object GeminiTts {
             if (code != 200) {
                 val err = c.errorStream?.bufferedReader()?.readText().orEmpty()
                 val msg = try { JSONObject(err).getJSONObject("error").optString("message") } catch (_: Exception) { "" }
-                lastError = when (code) {
-                    400 -> if (msg.contains("API key", true)) "Invalid API key. Create a new one at aistudio.google.com/apikey" else "Request error: ${msg.take(120)}"
-                    401, 403 -> "Key not allowed (HTTP $code). ${msg.take(120)}"
-                    404 -> "Model not available: $model"
-                    429 -> "Free daily limit reached. Phone voice will be used until it resets."
-                    else -> "HTTP $code ${msg.take(120)}"
+                lastError = when {
+                    code == 429 -> "Free daily limit reached. Phone voice will be used until it resets."
+                    msg.contains("expired", true) -> "Google says: key expired. In aistudio.google.com/apikey create a key with NO expiry (or longer expiry) and paste it again."
+                    code == 404 -> "Model not available: $model"
+                    else -> "Google says (HTTP $code): ${msg.take(160)}"
                 }
                 Log.w("GeminiTts", "HTTP $code $err".take(400))
                 return null
